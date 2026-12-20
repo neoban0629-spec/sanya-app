@@ -277,18 +277,22 @@ a{color:var(--pri)}
     <button class="btn gray block" style="margin-top:4px" onclick="addPan()">＋ 新增跑盘小区</button>
   </div>
 
-  <!-- ===== 跑盘信息查询：查全店已录入的小区 ===== -->
+  <!-- ===== 跑盘信息查询：小区物业费/水费/停车位信息库 ===== -->
   <div class="card" style="margin-top:10px">
     <h3>🔍 跑盘信息查询 <span class="tag ok">全店共享</span></h3>
-    <div class="muted" style="margin-bottom:10px;line-height:1.7">查全店已提交并录入资料库的跑盘记录，支持小区名称模糊搜索（也可搜配套、户型等任意字段）。<b>不填关键词点查询</b>，可浏览最近 20 条录入。</div>
+    <div class="muted" style="margin-bottom:10px;line-height:1.7">全店 <b id="feeCount">49</b> 个小区的物业费 / 水费 / 停车位 / 物业电话等信息，点查询即可查看。支持小区名称或任意字段搜索（如「泳池」「学区」「220」）。</div>
     <div class="field"><label>小区名称 / 关键词</label>
-      <input type="text" id="panQuery" placeholder="如：凤凰水城、一山湖" onkeydown="if(event.key==='Enter')panSearch()">
+      <input type="text" id="panQuery" placeholder="如：凤凰水城、一山湖、泳池、220" onkeydown="if(event.key==='Enter')panSearch()">
     </div>
     <div class="row">
-      <button class="btn block" style="flex:1" onclick="panSearch()">🔍 查询已录入跑盘</button>
-      <button class="btn ghost sm" onclick="panSearchRefresh()">↻ 刷新</button>
+      <button class="btn block" style="flex:1" onclick="panSearch()">🔍 查询物业费信息</button>
+      <button class="btn ghost sm" onclick="panSearchFeesAll()">全部小区</button>
     </div>
     <div id="panSearchResult" style="margin-top:10px"></div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)">
+      <button class="btn ghost sm block" onclick="panSearchCloud()">👥 查看经纪人跑盘记录（云端）</button>
+      <div id="panCloudResult" style="margin-top:8px"></div>
+    </div>
   </div>
 </div>
 
@@ -652,6 +656,9 @@ function submitPan(i){
   toast("跑盘已提交 ✓ 将录入公司资料库");vibrate();
 }
 
+/* ===== 小区物业费/水费/停车位信息库（源：物业最新表..xlsx，原文照录） ===== */
+const FEE_FIELDS=[["name", "小区名称"], ["wuye", "物业费"], ["shuidian", "水费/水电费"], ["tingche", "停车位/停车费"], ["wuyetel", "物业电话"], ["jiaofu", "交付/竣工时间"], ["chanquan", "产权到期时间"], ["tihu", "梯户比"], ["beizhu", "补充说明"]];
+const FEE_ROWS=[{"name": "一山湖", "wuye": "4.5元/平", "shuidian": "热水11.58元/冷水3.59", "tingche": "地上120元　地下220元", "wuyetel": "0898-8898 6627", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "一山湖二期", "wuye": "4.5元/元", "shuidian": "冷水3.58元/吨　冷热通用", "tingche": "油车220元　电车170元", "wuyetel": "0898-3821 1119", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "万科湖畔", "wuye": "3.98元/平", "shuidian": "热水12元/冷水3.59", "tingche": "地上120　地下去物业咨询", "wuyetel": "联系管家", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "万科湖畔复式/三房", "wuye": "6.3元 / 4.18元", "shuidian": "热水12元/冷水3.59", "tingche": "地上120　地下去物业咨询", "wuyetel": "联系管家", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "依山云锦", "wuye": "3.8元/平", "shuidian": "冷水3.59元/吨", "tingche": "油车220　电车176", "wuyetel": "0898-3883 9988", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "中铁悠岚湖", "wuye": "3.5元/平", "shuidian": "冷水3.59元/吨", "tingche": "地上120元　地下220元", "wuyetel": "0898-8889 0070", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "恒大御府平层/复式", "wuye": "平层4/元 复式4.5/元", "shuidian": "冷水3.59元/吨", "tingche": "地下油车70元　电车35元", "wuyetel": "0898-8859 9805", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "鸿坤山海墅", "wuye": "3.8元/平", "shuidian": "热水12元/冷水3.59", "tingche": "具体咨询物业", "wuyetel": "联系管家", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "未名湖", "wuye": "3.98元/平", "shuidian": "热水12元/冷水3.59", "tingche": "地下250/月　按季度交", "wuyetel": "15308983212 嵌套", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "山林君悦一期", "wuye": "3.4/平", "shuidian": "冷水3.59元/吨", "tingche": "油车200/月　电车/160月", "wuyetel": "0898-3821 6660", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "山林君悦二期", "wuye": "2.5元/平", "shuidian": "冷水3.59元/吨", "tingche": "油车70/月　电车/56月", "wuyetel": "18686372383 前台", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "清平乐东郡", "wuye": "2.5元/平", "shuidian": "冷水3.59元/吨", "tingche": "地上90元　地下220元", "wuyetel": "0898-3822 0201", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "清平乐西郡", "wuye": "3.5元/平", "shuidian": "冷水3.59元/吨", "tingche": "地下220元　电车120元分座栋", "wuyetel": "0898-3823 0802", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "半山香榭", "wuye": "3.98元/平", "shuidian": "热水16元/冷水3.59", "tingche": "电车168　油车210", "wuyetel": "0898-8827 9900", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "君和君泰一期/和园", "wuye": "3.5元/平 3.98元/平", "shuidian": "冷水3.59元/吨", "tingche": "电车176　油车220元", "wuyetel": "0898-8833 7166", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "湖光山舍", "wuye": "3.2元/平", "shuidian": "热15.58元/冷3.59元", "tingche": "地上250元　地下250元", "wuyetel": "0898-3829 3683", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "瑞都水郡", "wuye": "2.9元/平", "shuidian": "冷水3.59元/吨", "tingche": "电车160　地上120元　地下200元", "wuyetel": "0898-8838 2725", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "永福岛", "wuye": "3.0元/平", "shuidian": "冷水3.59元/吨", "tingche": "地下200元　电车160/96", "wuyetel": "0898-3828 0203", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "碧桂园保利·悦府", "wuye": "4元/平", "shuidian": "热28/吨（17楼上）冷3.59", "tingche": "第一辆70元　油车200元　电车152元", "wuyetel": "0898-3886 0981", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "水三千", "wuye": "2.5元/平", "shuidian": "热水8.3元/冷水3.01", "tingche": "地上120元　地下220元", "wuyetel": "0898-8855 0199", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "绿地悦澜湾", "wuye": "3.88元/平", "shuidian": "冷水3.59（十层上分热水）", "tingche": "暂时不收", "wuyetel": "0898-8871 0955", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "三亚小院", "wuye": "2.98元/平住宅", "shuidian": "热水12元/冷水3.59", "tingche": "地上240元　地下240元", "wuyetel": "0898-8865 5085", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "南枫禅墅", "wuye": "3.8元/平", "shuidian": "热水9元/冷水3.59", "tingche": "地下150元", "wuyetel": "0898-8871 7122", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "凤凰水城南岸", "wuye": "高层2元；洋房3元；别墅3.6元", "shuidian": "", "tingche": "电车96　油车120", "wuyetel": "15501723266", "jiaofu": "2016年整体竣工；2012年ABC三区交付", "chanquan": "2076年", "tihu": "", "beizhu": "公摊费25"}, {"name": "山屿湖", "wuye": "2.8元+公摊0.23", "shuidian": "", "tingche": "地下220元/月；地上150元/月", "wuyetel": "(0898) 38225888", "jiaofu": "2010年竣工", "chanquan": "2076.9.20（70年住宅）", "tihu": "1梯4户", "beizhu": "有泳池"}, {"name": "珠江俪豪", "wuye": "3.85元（无公摊费）", "shuidian": "", "tingche": "地下220元/月；地上150元/月", "wuyetel": "(0898) 88833666", "jiaofu": "3、4、7、8栋2016年；5、6栋2018年", "chanquan": "2062年9月3日", "tihu": "4梯9户", "beizhu": "有泳池"}, {"name": "碧海蓝天", "wuye": "一二期2元/㎡/月+公摊；三期3.0元/㎡/月+公摊", "shuidian": "", "tingche": "地面150元/月；地下约200～250元/月（三期）；车位比一二期1:0.13、三期1:0.40", "wuyetel": "(0898) 8839 3211", "jiaofu": "一期/二期2004年2月28日交房", "chanquan": "一二期2071年；三期2081年", "tihu": "一二期（20–28层）多为2梯6户、部分2梯8户；三期（24–31层）2梯4户、2梯5户", "beizhu": ""}, {"name": "25度阳光", "wuye": "3.35元+公摊", "shuidian": "", "tingche": "地下200元；地上180元", "wuyetel": "88681108", "jiaofu": "2012年交付", "chanquan": "2080年（70年住宅）", "tihu": "A栋29层3梯11户；B栋29层3梯6户；C栋29层3梯6户；D栋22层3梯8户；E栋22层3梯9户", "beizhu": "有泳池；学区：月川小区、第五中学；配套：青春颂、天悦城、农垦医院、425医院"}, {"name": "凤凰水城红树湾", "wuye": "高层公寓2元/㎡/月+公摊；洋房3元/㎡/月+公摊；别墅4元/㎡/月+公摊", "shuidian": "", "tingche": "地上120～150元/月；地下220元/月；车位比约1:0.23", "wuyetel": "0898-38898996", "jiaofu": "2010年左右", "chanquan": "2076年", "tihu": "1-3号楼（28层）2梯6户；4-8号楼（32层）2梯6户", "beizhu": ""}, {"name": "卓达巴哈马", "wuye": "高层2.5元/㎡/月", "shuidian": "", "tingche": "地下120元/月", "wuyetel": "(0898) 88868200", "jiaofu": "2006–2012年左右", "chanquan": "2075年4月（剩余约49年）", "tihu": "", "beizhu": ""}, {"name": "昌达山水天域", "wuye": "2元+公摊（合计约2.5元/㎡）", "shuidian": "", "tingche": "停车费220元", "wuyetel": "88885811", "jiaofu": "2009年建成", "chanquan": "2076年5月30日", "tihu": "御海阁4个单元2梯4户；御峰阁5个单元2梯4户；御景阁5个单元（ABC 2梯4户、D 2梯5户、E 2梯3户）", "beizhu": "有泳池；学区：月川小区、第五中学；配套：青春颂广场、天悦城、农垦医院、425医院"}, {"name": "中铁·子悦薹", "wuye": "高层3.5元/平（公摊50元/月）", "shuidian": "", "tingche": "地下200元/月", "wuyetel": "(0898) 8866 2616", "jiaofu": "2016年左右", "chanquan": "2080年2月4日（另：悦公馆2082年7月29日）", "tihu": "", "beizhu": ""}, {"name": "翠屏·凤凰水城", "wuye": "高层3.5元/平（公摊50元/月）；洋房4元/平（公摊100元/月）", "shuidian": "太阳能供水12元/吨", "tingche": "酒店220元/月；左岸地下300–500元不等（另缴70元车位管理费）", "wuyetel": "0898-88913196", "jiaofu": "2017年左右", "chanquan": "2076年10月19日", "tihu": "", "beizhu": ""}, {"name": "金凤凰山庄", "wuye": "多层住房1元/米.月、高层1.20元、办公用房1.6元/米.月", "shuidian": "生活用水每吨3.59", "tingche": "首小时内（含）2元/辆、首小时后1元/辆/小时（24小时上限10元）室内120、室外250", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "海韵假日", "wuye": "纯生活用房2.80元/米.月（含水、电公摊）营业性用房3.30元/米.月（含水、电公摊）", "shuidian": "", "tingche": "首小时内（含）2元/辆、首小时后1元/辆/小时（24小时上限10元）室内250、室外120.电动车96", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "三亚凤岭悦澜", "wuye": "住宅2.85元/月（不含公摊）预收一年、商业6元/月（不含公摊）预收一年", "shuidian": "冷水费-住宅3.59元/吨、商业6.58元/吨、热水费-住宅10元/吨", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "山水国际峰清阁", "wuye": "小高层住宅2.90元/平方、联排别墅3.50元/平方、蓝悦湾别墅7.90元/平方", "shuidian": "居民用水:3.59元/吨、商业用水6.58元/吨、特种行业用水：14.4元/吨", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "三亚凤凰水城", "wuye": "地面停车费120元/月、地下停车费250元/月", "shuidian": "水电公摊暂为25元/户/月", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "凤凰水城E区", "wuye": "高层住宅3.5元/月、洋房住宅4元/月", "shuidian": "居民用水:3.59元/吨、商业用水6.58元/吨、居民生活电费0.6295元/度、高层住宅50元/月、洋房住宅100元/月", "tingche": "油车4元/辆、70元/月 新能源车3.2元/辆、56元/月", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "中铁慧生活", "wuye": "住宅物业费3.1元/月，洋房4.5元/月", "shuidian": "水费3.59元/吨", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "中证保利凤凰", "wuye": "居民3元 商业4.80元", "shuidian": "居民用水冷3.59、热11.20元 商业冷水6.58.热水12", "tingche": "油车250元/月 电车200元/月", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "蓝海华庭", "wuye": "住宅4.5元/月写字楼8.5元/月", "shuidian": "生活用水住宅3.59/吨 生活用电住宅0.6095元/度", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "水岸椰风", "wuye": "住宅2元/平方 商业4元/平方", "shuidian": "居民3.5元/吨.10月/吨（热水）商业6.72元/吨，居民电费0.6095元/度 商业0.830685元/度", "tingche": "小车200元/月，非机动车辆（电动自行车）暂不收费", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "海天花园（领海小区）", "wuye": "物业费3.6元", "shuidian": "水费3.59元/吨 电费0.6095元/度", "tingche": "油车包月220元/月 电车包月176月/辆  摩托车临时停放1元/辆 包月停放30元/辆", "wuyetel": "0898-88290196", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "恒大御府", "wuye": "住宅4元 公寓4.5 商铺5 写字楼7.5", "shuidian": "住宅水3.59 公寓水3.59 商铺水6.58 写字楼水3.59、 住宅电费0.6095 公寓电0.6095商铺电0.825584写字楼电0.825584", "tingche": "地面120元/月；地下250元/月 私家停车费60元/月", "wuyetel": "0898-88599805", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "凤凰水城", "wuye": "公寓2元 洋房3元 别墅4元 综合楼3元 商铺4元", "shuidian": "水电公摊暂为25元/户/月", "tingche": "", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "公园88号", "wuye": "住宅1.5元/月 商铺4.2元/月", "shuidian": "住宅冷水3.59元/吨 热水12元/吨", "tingche": "室内包月250元/月 室外120元/月", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "香榭名苑", "wuye": "住宅生活1.8元/月 未含水电分摊、住宅办公2元/月 未含水电分摊", "shuidian": "", "tingche": "地上小车临时2元/首小时、首小时后1元/小时（24小时上限为8元、地下包月220元/月）摩托车包月30元/月", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}, {"name": "天泽湖畔", "wuye": "生活2.47元/平方米/月、 营业4元/平方米/月、游泳池成人10元/人/次 .小孩5元/人/次", "shuidian": "生活用水2.7元/吨、经营性服务用水5.87元 生活用电0.63元/吨 、特种行业6.22元/吨", "tingche": "露天固定位100元/辆.月、临时位3元/辆.5元/辆.夜、摩托含电动车20元/辆.月 地下停车场固定220元/辆.月、电动车35元/辆.月", "wuyetel": "", "jiaofu": "", "chanquan": "", "tihu": "", "beizhu": ""}];
 /* ============ 跑盘信息查询（查全店已录入的小区） ============ */
 let panCloudRows=null,panCloudAt=0;
 function panRowKey(r){return [r.agent,r.date,PAN_FIELDS.map(([f])=>String(r.p[f]||"").trim()).join("|")].join("##");}
@@ -698,28 +705,46 @@ function panCard(r){
     ${rowsHtml}
   </div>`;
 }
-async function panSearch(){
+/* ===== 小区物业费信息库查询（本地数据，点开即出，不依赖网络） ===== */
+function feeCard(f){
+  const rows=FEE_FIELDS.filter(([k])=>String(f[k]||"").trim())
+    .map(([k,l])=>`<div class="kv"><b>${l}</b><span style="text-align:right;word-break:break-all">${esc(f[k])}</span></div>`).join("");
+  return `<div class="house" style="border-left:4px solid var(--pri)">
+    <div class="ht">🏠 ${esc(f.name||"未命名小区")}</div>${rows}
+  </div>`;
+}
+function panSearchFeesAll(){
+  const box=document.getElementById("panSearchResult");if(!box)return;
+  const q=document.getElementById("panQuery");if(q)q.value="";
+  const all=(typeof FEE_ROWS!=="undefined"&&Array.isArray(FEE_ROWS))?FEE_ROWS:[];
+  if(!all.length){box.innerHTML="<div class='muted'>物业费信息库未加载，请刷新页面重试。</div>";return;}
+  box.innerHTML="<div class='note'>共 "+all.length+" 个小区（物业费 / 水费 / 停车位 / 物业电话等，按原表原文展示）</div>"+all.map(feeCard).join("");
+}
+function panSearch(){
   const box=document.getElementById("panSearchResult");if(!box)return;
   const q=document.getElementById("panQuery");
   const kw=String((q&&q.value)||"").trim();
-  box.innerHTML="<div class='muted'>正在查询…</div>";
+  if(!kw){panSearchFeesAll();return;}
+  const all=(typeof FEE_ROWS!=="undefined"&&Array.isArray(FEE_ROWS))?FEE_ROWS:[];
+  const k=kw.toLowerCase();
+  const hit=all.filter(f=>FEE_FIELDS.some(([fld])=>String(f[fld]||"").toLowerCase().indexOf(k)>=0));
+  if(!hit.length){box.innerHTML="<div class='muted'>没找到包含「"+esc(kw)+"」的小区。换个关键词试试，或点「全部小区」浏览。</div>";return;}
+  box.innerHTML="<div class='note'>匹配到 "+hit.length+" 个小区</div>"+hit.map(feeCard).join("");
+}
+/* ===== 经纪人跑盘记录（云端，保留原功能） ===== */
+async function panSearchCloud(){
+  const box=document.getElementById("panCloudResult");if(!box)return;
+  box.innerHTML="<div class='muted'>正在从云端读取经纪人跑盘记录…</div>";
   try{
     const all=await panLoadRows(false);
-    if(!kw){
-      const recent=all.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
-      if(!recent.length){box.innerHTML="<div class='muted'>还没有已录入的跑盘记录。先在上面新增一条，填完点「✓ 提交该条跑盘」。</div>";return;}
-      box.innerHTML="<div class='note'>最近录入 "+recent.length+" 条（全店共 "+all.length+" 条）</div>"+recent.map(panCard).join("");
-      return;
-    }
-    const k=kw.toLowerCase();
-    const hit=all.filter(r=>PAN_FIELDS.some(([f])=>String(r.p[f]||"").toLowerCase().indexOf(k)>=0));
-    if(!hit.length){box.innerHTML="<div class='muted'>没找到包含「"+esc(kw)+"」的跑盘记录。换个关键词试试，也可能这个小区还没人跑过。</div>";return;}
-    box.innerHTML="<div class='note'>匹配到 "+hit.length+" 条</div>"+hit.map(panCard).join("");
+    if(!all.length){box.innerHTML="<div class='muted'>还没有经纪人提交的跑盘记录。</div>";return;}
+    const recent=all.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,20);
+    box.innerHTML="<div class='note'>最近 "+recent.length+" 条跑盘记录（全店共 "+all.length+" 条）</div>"+recent.map(panCard).join("");
   }catch(e){
-    box.innerHTML="<div class='muted'>查询失败："+esc(String((e&&e.message)||e).slice(0,40))+"<br>请检查网络，或在「经纪人信息」确认云开发环境 ID 已填写。</div>";
+    box.innerHTML="<div class='muted'>云端读取失败："+esc(String((e&&e.message)||e).slice(0,40))+"（物业费信息库不受影响，可直接查询）</div>";
   }
 }
-function panSearchRefresh(){panCloudRows=null;panSearch();}
+function panSearchRefresh(){panCloudRows=null;panSearchCloud();}
 
 /* ============ 知识 ============ */
 const KNOW_CATS = {"交易知识":"pri","海南政策":"warn","区域板块":"ok","楼盘介绍":"bad","抖音文案":"dy"};
@@ -1969,7 +1994,7 @@ async function regSw(){
     }
     /* 注册 URL 带版本号：URL 一变，浏览器必定重新拉取 SW 并触发更新 + 自动刷新，
        否则 SW 脚本被缓存住时，用户会一直停留在旧页面、点了新按钮也没反应 */
-    return await navigator.serviceWorker.register("sw.js?v=16");
+    return await navigator.serviceWorker.register("sw.js?v=17");
   }catch(e){return null;}
 }
 function phoneNotify(title,body){
