@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="房源议价表">
+<meta name="theme-color" content="#1d4ed8">
+<title>三亚房源议价表</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb;
+    --brand: #1d4ed8; --brand-soft: #eff6ff; --bottom-bg: #fff7ed; --bottom-ink: #c2410c;
+    --accent: #f59e0b; --sold: #dc2626;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 13px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app { max-width: 1600px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn, .sold-btn, .undo-btn, .sort-btn, .m-sort-btn { touch-action: manipulation; cursor: pointer; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 13px; border-radius: 8px; font-size: 13px; min-height: 36px; transition: .15s;
+  }
+  .btn:hover { border-color: #cbd5e1; background: #f9fafb; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #1e40af; }
+  .btn.wide { background: #0f172a; border-color: #0f172a; color: #fff; font-weight: 600; }
+  .btn.wide:hover { background: #1e293b; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; table-layout: fixed; }
+  col.c-code { width: 108px; } col.c-community { width: 146px; } col.c-layout { width: 114px; }
+  col.c-area { width: 78px; } col.c-floor { width: 96px; } col.c-price { width: 96px; }
+  col.c-bottom { width: 96px; } col.c-follower { width: 96px; } col.c-act { width: 100px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  thead th { background: #f9fafb; font-weight: 600; font-size: 12px; color: #374151; }
+  tbody tr:hover td { background: #fafbfc; }
+  tbody tr:last-child td { border-bottom: none; }
+  .col-code, .col-community { position: sticky; z-index: 2; background: var(--card); }
+  thead .col-code, thead .col-community { background: #f9fafb; z-index: 3; }
+  .col-code { left: 0; box-shadow: 1px 0 0 var(--line); }
+  .col-community { left: 108px; box-shadow: 1px 0 0 var(--line); }
+  .th-inner { display: inline-flex; align-items: center; gap: 5px; }
+  .sort-btn {
+    appearance: none; border: 1px solid var(--line); background: #fff; color: #9ca3af;
+    border-radius: 5px; width: 22px; height: 22px; font-size: 11px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .sort-btn:hover, .m-sort-btn:hover { border-color: var(--brand); color: var(--brand); }
+  .sort-btn.active, .m-sort-btn.active { background: var(--brand-soft); border-color: #93c5fd; color: var(--brand); font-weight: 700; }
+  .col-bottom { background: var(--bottom-bg) !important; color: var(--bottom-ink); }
+  td.col-bottom { font-weight: 700; }
+  .col-bottom .sort-btn { border-color: #fed7aa; background: #fff; color: var(--bottom-ink); }
+  .col-bottom .sort-btn.active { background: #ffedd5; border-color: var(--accent); }
+  .num { font-variant-numeric: tabular-nums; }
+  .code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--muted); }
+  .follow-input {
+    width: 100%; border: 1px dashed transparent; background: transparent; padding: 4px;
+    border-radius: 4px; font: inherit; color: inherit;
+  }
+  .follow-input:hover { border-color: var(--line); }
+  .follow-input:focus { outline: none; border: 1px solid var(--brand); background: #fff; }
+  .sold-btn {
+    appearance: none; border: none; background: var(--sold); color: #fff;
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; min-height: 32px;
+  }
+  .sold-btn:hover { background: #b91c1c; }
+  .undo-btn {
+    appearance: none; border: 1px solid var(--line); background: #fff; color: var(--muted);
+    padding: 5px 9px; border-radius: 6px; font-size: 12px; min-height: 32px;
+  }
+  .undo-btn:hover { border-color: var(--muted); color: var(--ink); }
+  .sold-hint { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+  tbody tr.sold td { background: #f9fafb !important; color: #9ca3af; text-decoration: line-through; }
+  tbody tr.sold .follow-input { text-decoration: line-through; color: #9ca3af; }
+  tbody tr.sold .col-bottom { background: #f3f4f6 !important; color: #9ca3af !important; }
+  tbody tr.sold .act-cell { text-decoration: none; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  .empty strong { display: block; color: var(--ink); font-size: 14px; margin-bottom: 5px; }
+  .tip { color: var(--muted); font-size: 11px; margin: 12px 2px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .link-btn { border: none; background: none; color: var(--brand); font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
+  .tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #ffedd5; color: var(--bottom-ink); margin-left: 4px; font-weight: 500; }
+  .m-sort-bar, .m-view-btn { display: none; }
+
+  .mask { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.42); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  .mask.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 600px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.18); max-height: 90vh; overflow: auto; }
+  .modal h2 { margin: 0 0 6px; font-size: 16px; }
+  .modal .desc { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
+  textarea {
+    width: 100%; min-height: 160px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; font: 16px/1.6 ui-monospace, Consolas, "Microsoft YaHei", monospace;
+    resize: vertical; color: var(--ink);
+  }
+  textarea:focus { outline: none; border-color: var(--brand); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .notice { margin-top: 10px; padding: 9px 11px; border-radius: 7px; background: var(--brand-soft); color: #1e40af; font-size: 12px; display: none; }
+  .notice.show { display: block; }
+
+  :fullscreen { background: var(--bg); overflow: auto; }
+  :fullscreen .app { max-width: none; padding: 12px 14px; }
+  :fullscreen h1 { font-size: 18px; }
+  :fullscreen header { margin-bottom: 10px; }
+  :fullscreen th, :fullscreen td { padding: 7px 7px; }
+
+  /* iPhone 竖屏：卡片式展示，字段完整可见；可一键切回表格横滑对比 */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .app { padding: calc(12px + env(safe-area-inset-top)) 10px calc(28px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 18px; }
+    .sub { font-size: 11px; }
+    .toolbar { gap: 6px; }
+    .btn { padding: 7px 10px; font-size: 12px; min-height: 36px; }
+    .m-sort-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+    .m-sort-btn {
+      appearance: none; border: 1px solid var(--line); background: #fff; color: #374151;
+      border-radius: 7px; padding: 6px 9px; font-size: 12px; min-height: 34px;
+    }
+    .m-view-btn { display: inline-block; margin-left: auto; border: 1px solid var(--line); background: #fff; color: var(--brand); border-radius: 7px; padding: 6px 9px; font-size: 12px; min-height: 34px; }
+    body:not(.force-table) .table-wrap { overflow-x: visible; }
+    body:not(.force-table) table { display: block; min-width: 0; width: 100%; }
+    body:not(.force-table) colgroup, body:not(.force-table) thead { display: none; }
+    body:not(.force-table) tbody { display: block; }
+    body:not(.force-table) tbody tr {
+      display: block; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+      margin-bottom: 10px; padding: 6px 10px;
+    }
+    body:not(.force-table) tbody tr:hover td { background: transparent; }
+    body:not(.force-table) tbody tr:last-child { margin-bottom: 0; }
+    body:not(.force-table) td {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 0; border-bottom: 1px dashed #eef2f7; white-space: normal;
+      overflow: visible; text-overflow: clip; min-height: 32px;
+    }
+    body:not(.force-table) td:last-child { border-bottom: none; }
+    body:not(.force-table) td::before { content: attr(data-label); color: var(--muted); flex: 0 0 72px; font-size: 12px; }
+    body:not(.force-table) .col-code, body:not(.force-table) .col-community { position: static; box-shadow: none; }
+    body:not(.force-table) .col-community { font-weight: 700; font-size: 15px; }
+    body:not(.force-table) td.col-bottom { border-radius: 5px; padding: 6px 8px; }
+    body:not(.force-table) .act-cell { padding-top: 8px; }
+    body:not(.force-table) .empty { padding: 30px 12px; }
+    body.force-table .m-view-btn { color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>三亚房源议价表</h1>
+      <div class="sub">挂牌价旁独立记录底价（内部信息，不对外） · 可升序/降序排序</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn wide" id="btnWide">⛶ 横屏查看</button>
+      <button class="btn primary" id="btnUpload">＋ 上传房源链接</button>
+      <button class="btn" id="btnImport">导入数据</button>
+      <button class="btn" id="btnExport">导出 CSV</button>
+    </div>
+  </header>
+
+  <div class="m-sort-bar">
+    <button class="m-sort-btn" data-sort="layout" data-label="户型">户型 ↕</button>
+    <button class="m-sort-btn" data-sort="area" data-label="面积">面积 ↕</button>
+    <button class="m-sort-btn" data-sort="listPrice" data-label="挂牌价">挂牌价 ↕</button>
+    <button class="m-sort-btn" data-sort="floorPrice" data-label="底价">底价 ↕</button>
+    <button class="m-view-btn" id="btnView">切表格</button>
+  </div>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <colgroup>
+          <col class="c-code"><col class="c-community"><col class="c-layout"><col class="c-area">
+          <col class="c-floor"><col class="c-price"><col class="c-bottom"><col class="c-follower"><col class="c-act">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="col-code">房源编码</th>
+            <th class="col-community">小区名</th>
+            <th><span class="th-inner">户型 <button class="sort-btn" data-sort="layout" title="按户型大小排序">↕</button></span></th>
+            <th><span class="th-inner">面积(㎡) <button class="sort-btn" data-sort="area" title="按面积大小排序">↕</button></span></th>
+            <th>楼层</th>
+            <th><span class="th-inner">挂牌价(万) <button class="sort-btn" data-sort="listPrice" title="按挂牌价高低排序">↕</button></span></th>
+            <th class="col-bottom"><span class="th-inner">底价(万)<span class="tag">内部</span> <button class="sort-btn" data-sort="floorPrice" title="按底价高低排序">↕</button></span></th>
+            <th>跟进人</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="tip">
+    <span>点「已售」该行划线，2 天后自动从表中删除；误点可点「撤销」。</span>
+    <span>跟进人可直接填写并保存在本机。</span>
+    <button class="link-btn" id="btnReset">恢复已清理房源</button>
+  </p>
+</div>
+
+<div class="mask" id="uploadMask">
+  <div class="modal">
+    <h2>上传房源链接</h2>
+    <p class="desc">一行一个链接，可一次粘贴多条。生成清单后复制发到对话里，妙妙解析并更新表格。</p>
+    <textarea id="linkInput" placeholder="https://...&#10;https://..."></textarea>
+    <div class="notice" id="uploadNotice"></div>
+    <div class="modal-foot">
+      <button class="btn" data-close="uploadMask">取消</button>
+      <button class="btn primary" id="btnCopyLinks">生成并复制清单</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="importMask">
+  <div class="modal">
+    <h2>导入房源数据</h2>
+    <p class="desc">粘贴妙妙返回的房源 JSON 数组，可立即覆盖当前表格显示（仅本次页面有效，长期数据以线上版本为准）。</p>
+    <textarea id="jsonInput" placeholder='[{"code":"...","community":"...","layout":"3室2厅2卫","area":108,"floor":"中层/28层","listPrice":380,"floorPrice":340,"follower":""}]'></textarea>
+    <div class="notice" id="importNotice"></div>
+    <div class="modal-foot">
+      <button class="btn" data-close="importMask">取消</button>
+      <button class="btn primary" id="btnDoImport">导入并更新表格</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== 房源主数据：妙妙解析链接后在此追加或更新 ======
+const HOUSES = [];
+// 字段：code(房源编码) community(小区名) layout(户型) area(面积㎡) floor(楼层)
+//       listPrice(挂牌价/万) floorPrice(底价/万，可后补) follower(跟进人)
+
+const FOLLOW_KEY = 'sanya_house_followers_v1';
+const SOLD_KEY = 'sanya_house_sold_v1';
+const DELETED_KEY = 'sanya_house_deleted_v1';
+const TWO_DAYS = 48 * 3600 * 1000;
+
+function readMap(key) { try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (_) { return {}; } }
+function writeMap(key, map) { try { localStorage.setItem(key, JSON.stringify(map)); } catch (_) {} }
+function loadFollowers() { return readMap(FOLLOW_KEY); }
+function saveFollower(code, name) { const m = loadFollowers(); m[code] = name; writeMap(FOLLOW_KEY, m); }
+function loadSold() { return readMap(SOLD_KEY); }
+function saveSold(map) { writeMap(SOLD_KEY, map); }
+function loadDeleted() { return readMap(DELETED_KEY); }
+function saveDeleted(map) { writeMap(DELETED_KEY, map); }
+
+let houses = HOUSES.map(h => ({ ...h }));
+let sortKey = null, sortDir = null;
+
+function cleanExpiredSold() {
+  const sold = loadSold(), deleted = loadDeleted(), now = Date.now();
+  let changed = false;
+  Object.keys(sold).forEach(code => {
+    const t = Number(sold[code]);
+    if (Number.isFinite(t) && now - t >= TWO_DAYS) { delete sold[code]; deleted[code] = t; changed = true; }
+  });
+  if (changed) { saveSold(sold); saveDeleted(deleted); }
+  houses = houses.filter(h => !deleted[h.code]);
+}
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function num(v) {
+  if (v == null || v === '') return null;
+  const n = parseFloat(String(v).replace(/[^\d.-]/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+function layoutScore(s) {
+  const t = String(s || '');
+  return [(t.match(/(\d+)\s*室/) || [0, 0])[1] * 1, (t.match(/(\d+)\s*厅/) || [0, 0])[1] * 1, (t.match(/(\d+)\s*卫/) || [0, 0])[1] * 1];
+}
+function cmp(a, b) {
+  if (sortKey === 'layout') {
+    const x = layoutScore(a.layout), y = layoutScore(b.layout);
+    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return sortDir === 'asc' ? x[i] - y[i] : y[i] - x[i];
+    const ax = num(a.area) || 0, ay = num(b.area) || 0;
+    return sortDir === 'asc' ? ax - ay : ay - ax;
+  }
+  const x = num(a[sortKey]), y = num(b[sortKey]);
+  if (x == null && y == null) return 0;
+  if (x == null) return 1;
+  if (y == null) return -1;
+  return sortDir === 'asc' ? x - y : y - x;
+}
+function displayRows() {
+  const followers = loadFollowers();
+  const rows = houses.map(h => ({ ...h, follower: followers[h.code] != null ? followers[h.code] : (h.follower || '') }));
+  return sortKey && sortDir ? rows.sort(cmp) : rows;
+}
+function hoursLeft(t) {
+  const ms = TWO_DAYS - (Date.now() - Number(t));
+  return ms <= 0 ? '即将删除' : (ms >= 3600000 ? Math.ceil(ms / 3600000) + '小时后删除' : Math.max(1, Math.ceil(ms / 60000)) + '分钟后删除');
+}
+function syncSortUI() {
+  document.querySelectorAll('.sort-btn, .m-sort-btn').forEach(b => {
+    const on = b.dataset.sort === sortKey && sortDir;
+    b.classList.toggle('active', !!on);
+    if (b.classList.contains('sort-btn')) b.textContent = on ? (sortDir === 'asc' ? '↑' : '↓') : '↕';
+    else b.textContent = b.dataset.label + (on ? (sortDir === 'asc' ? ' ↑' : ' ↓') : ' ↕');
+  });
+}
+function applySort(key) {
+  if (sortKey === key) {
+    sortDir = sortDir === 'asc' ? 'desc' : (sortDir === 'desc' ? null : 'asc');
+    if (!sortDir) sortKey = null;
+  } else { sortKey = key; sortDir = 'asc'; }
+  syncSortUI(); render();
+}
+function render() {
+  cleanExpiredSold();
+  const tbody = document.getElementById('tbody');
+  const sold = loadSold(), rows = displayRows();
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><strong>暂无房源</strong>点击右上角「上传房源链接」，把链接发给我，解析后自动补进表格</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(h => {
+    const code = esc(h.code || ''), soldAt = sold[h.code];
+    const act = soldAt
+      ? `<button class="undo-btn" data-undo="${code}">撤销</button><span class="sold-hint">${hoursLeft(soldAt)}</span>`
+      : `<button class="sold-btn" data-sold="${code}">已售</button>`;
+    return `<tr${soldAt ? ' class="sold"' : ''}>
+      <td class="code col-code" data-label="编码">${code || '—'}</td>
+      <td class="col-community" data-label="小区" title="${esc(h.community || '')}">${esc(h.community || '—')}</td>
+      <td data-label="户型">${esc(h.layout || '—')}</td>
+      <td class="num" data-label="面积">${h.area != null ? esc(h.area) + '㎡' : '—'}</td>
+      <td data-label="楼层">${esc(h.floor || '—')}</td>
+      <td class="num" data-label="挂牌价">${h.listPrice != null ? esc(h.listPrice) + '万' : '—'}</td>
+      <td class="num col-bottom" data-label="底价">${h.floorPrice != null ? esc(h.floorPrice) + '万' : '<span style="font-weight:400;opacity:.65">待补</span>'}</td>
+      <td data-label="跟进人"><input class="follow-input" data-code="${code}" placeholder="填写" value="${esc(h.follower || '')}"></td>
+      <td class="act-cell" data-label="操作">${act}</td>
+    </tr>`;
+  }).join('');
+}
+document.getElementById('tbody').addEventListener('click', e => {
+  const soldBtn = e.target.closest('[data-sold]');
+  if (soldBtn) { const m = loadSold(); m[soldBtn.dataset.sold] = Date.now(); saveSold(m); render(); return; }
+  const undoBtn = e.target.closest('[data-undo]');
+  if (undoBtn) { const m = loadSold(); delete m[undoBtn.dataset.undo]; saveSold(m); render(); }
+});
+document.getElementById('tbody').addEventListener('input', e => {
+  if (e.target.classList.contains('follow-input')) saveFollower(e.target.dataset.code, e.target.value);
+});
+document.querySelectorAll('.sort-btn, .m-sort-btn').forEach(b => b.addEventListener('click', () => applySort(b.dataset.sort)));
+document.getElementById('btnView').addEventListener('click', () => {
+  const on = document.body.classList.toggle('force-table');
+  document.getElementById('btnView').textContent = on ? '切卡片' : '切表格';
+});
+document.getElementById('btnWide').addEventListener('click', async () => {
+  if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (_) {} return; }
+  try {
+    await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) { try { await screen.orientation.lock('landscape'); } catch (_) {} }
+  } catch (_) {
+    document.body.classList.add('force-table');
+    document.getElementById('btnView').textContent = '切卡片';
+    alert('iPhone 浏览器不支持网页全屏，已切换为表格视图；把手机横过来即可完整对比房源。');
+  }
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('清除本机已售与已删除记录，恢复本文件中的所有房源？')) return;
+  saveSold({}); saveDeleted({}); cleanExpiredSold(); render();
+});
+function openMask(id) { document.getElementById(id).classList.add('show'); }
+function closeMask(id) { document.getElementById(id).classList.remove('show'); }
+document.getElementById('btnUpload').addEventListener('click', () => { document.getElementById('uploadNotice').classList.remove('show'); openMask('uploadMask'); });
+document.getElementById('btnImport').addEventListener('click', () => { document.getElementById('importNotice').classList.remove('show'); openMask('importMask'); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeMask(b.dataset.close)));
+document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
+document.getElementById('btnCopyLinks').addEventListener('click', async () => {
+  const links = document.getElementById('linkInput').value.split(/\s+/).filter(s => /^https?:\/\//i.test(s));
+  const notice = document.getElementById('uploadNotice');
+  if (!links.length) { notice.textContent = '没识别到有效链接，请粘贴以 http:// 或 https:// 开头的房源链接。'; notice.classList.add('show'); return; }
+  const text = '请解析以下 ' + links.length + ' 条房源链接，提取小区名、户型、面积、楼层、挂牌价和房源编码，更新到房源议价表（底价我会单独发）：\n' + links.map((l, i) => (i + 1) + '. ' + l).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    notice.textContent = '已复制 ' + links.length + ' 条链接的解析清单，现在粘贴发给我即可，我会把结果更新进表格。';
+  } catch (_) {
+    document.getElementById('linkInput').value = text;
+    notice.textContent = '浏览器未允许自动复制，已把清单填入上方文本框，请手动全选复制发给我。';
+  }
+  notice.classList.add('show');
+});
+document.getElementById('btnDoImport').addEventListener('click', () => {
+  const notice = document.getElementById('importNotice');
+  try {
+    const data = JSON.parse(document.getElementById('jsonInput').value);
+    if (!Array.isArray(data)) throw new Error('需要 JSON 数组');
+    houses = data; sortKey = null; sortDir = null; syncSortUI();
+    closeMask('importMask'); document.getElementById('jsonInput').value = ''; render();
+  } catch (err) { notice.textContent = '格式不对：请粘贴合法的房源 JSON 数组（' + err.message + '）。'; notice.classList.add('show'); }
+});
+document.getElementById('btnExport').addEventListener('click', () => {
+  const cols = [['code','房源编码'],['community','小区名'],['layout','户型'],['area','面积(㎡)'],['floor','楼层'],['listPrice','挂牌价(万)'],['floorPrice','底价(万)'],['follower','跟进人'],['status','状态']];
+  const followers = loadFollowers(), sold = loadSold(), rows = displayRows();
+  const csv = '\uFEFF' + [cols.map(c => c[1]).join(',')].concat(rows.map(h => cols.map(c => {
+    let v;
+    if (c[0] === 'follower') v = followers[h.code] != null ? followers[h.code] : (h.follower || '');
+    else if (c[0] === 'status') v = sold[h.code] ? '已售' : '在售';
+    else v = h[c[0]] ?? '';
+    return '"' + String(v).replace(/"/g, '""') + '"';
+  }).join(','))).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = '三亚房源议价表.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+setInterval(render, 60000);
+render();
+</script>
+</body>
+</html>
