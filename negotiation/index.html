@@ -121,12 +121,21 @@
   .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 600px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.18); max-height: 90vh; overflow: auto; }
   .modal h2 { margin: 0 0 6px; font-size: 16px; }
   .modal .desc { color: var(--muted); font-size: 12px; margin: 0 0 12px; }
-  textarea {
-    width: 100%; min-height: 160px; border: 1px solid var(--line); border-radius: 8px;
-    padding: 10px 12px; font: 16px/1.6 ui-monospace, Consolas, "Microsoft YaHei", monospace;
-    resize: vertical; color: var(--ink);
+  .up-field { margin-bottom: 14px; }
+  .up-field label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+  .up-field label .req { color: var(--sold); margin-left: 2px; }
+  .up-field input[type="text"] {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px;
+    font: 16px/1.4 inherit; color: var(--ink); background: #fff;
   }
-  textarea:focus { outline: none; border-color: var(--brand); }
+  .up-field input[type="text"]:focus { outline: none; border-color: var(--brand); }
+  .up-file {
+    display: block; border: 1px dashed #cbd5e1; border-radius: 9px; padding: 14px 12px;
+    text-align: center; color: var(--muted); font-size: 12px; background: #fafbfc; cursor: pointer;
+  }
+  .up-file input { display: none; }
+  .up-preview { display: block; max-width: 100%; max-height: 220px; margin: 10px auto 0; border-radius: 7px; border: 1px solid var(--line); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   .notice { margin-top: 10px; padding: 9px 11px; border-radius: 7px; background: var(--brand-soft); color: #1e40af; font-size: 12px; display: none; }
   .notice.show { display: block; }
@@ -223,7 +232,7 @@
     </div>
     <div class="toolbar">
       <button class="btn wide" id="btnWide">⛶ 横屏查看</button>
-      <button class="btn primary" id="btnUpload">＋ 上传房源链接</button>
+      <button class="btn primary" id="btnUpload">＋ 录入新房源</button>
       <button class="btn" id="btnExport">导出 CSV</button>
       <button class="btn" id="btnLogout">退出</button>
     </div>
@@ -269,14 +278,30 @@
 
 <div class="mask" id="uploadMask">
   <div class="modal">
-    <h2>上传房源链接</h2>
-    <p class="desc">一行一个链接，可一次粘贴多条。生成清单后复制发到对话里，妙妙解析并更新云端表格。</p>
-    <textarea id="linkInput" placeholder="https://...&#10;https://..."></textarea>
-    <div class="notice" id="uploadNotice"></div>
-    <div class="modal-foot">
-      <button class="btn" data-close="uploadMask">取消</button>
-      <button class="btn primary" id="btnCopyLinks">生成并复制清单</button>
-    </div>
+    <h2>录入新房源</h2>
+    <p class="desc">只需三项，全部必填。其余字段由妙妙从截图识别并写入云端表格。</p>
+    <form id="upForm">
+      <div class="up-field">
+        <label>房源截图<span class="req">*</span></label>
+        <label class="up-file" for="shotInput">点击选择 / 拍摄一张房源详情页截图（仅一张）
+          <input type="file" id="shotInput" accept="image/*" capture="environment" required>
+        </label>
+        <img class="up-preview" id="shotPreview" alt="截图预览" hidden>
+      </div>
+      <div class="up-field">
+        <label for="codeInput">房源编码<span class="req">*</span></label>
+        <input type="text" id="codeInput" placeholder="页面下方房源编码" required>
+      </div>
+      <div class="up-field">
+        <label for="followerInput">跟进人<span class="req">*</span></label>
+        <input type="text" id="followerInput" placeholder="填写跟进人姓名" required>
+      </div>
+      <div class="notice" id="uploadNotice"></div>
+      <div class="modal-foot">
+        <button class="btn" type="button" data-close="uploadMask">取消</button>
+        <button class="btn primary" type="submit" id="btnCopyLinks" disabled>生成并复制录入清单</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -553,23 +578,41 @@ document.getElementById('btnLogout').addEventListener('click', doLogout);
 document.getElementById('pendingOut').addEventListener('click', doLogout);
 function openMask(id) { document.getElementById(id).classList.add('show'); }
 function closeMask(id) { document.getElementById(id).classList.remove('show'); }
+let shotFile = null;
+function syncUpForm() {
+  const ok = !!shotFile && !!document.getElementById('codeInput').value.trim() && !!document.getElementById('followerInput').value.trim();
+  document.getElementById('btnCopyLinks').disabled = !ok;
+}
 document.getElementById('btnUpload').addEventListener('click', () => {
-  document.getElementById('uploadNotice').classList.remove('show');
+  document.getElementById('upForm').reset();
+  document.getElementById('shotPreview').hidden = true;
+  document.getElementById('shotPreview').removeAttribute('src');
+  document.getElementById('uploadNotice').className = 'notice';
+  shotFile = null; syncUpForm();
   openMask('uploadMask');
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeMask(b.dataset.close)));
 document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
-document.getElementById('btnCopyLinks').addEventListener('click', async () => {
-  const links = document.getElementById('linkInput').value.split(/\s+/).filter(s => /^https?:\/\//i.test(s));
+document.getElementById('shotInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  shotFile = f || null;
+  const p = document.getElementById('shotPreview');
+  if (f) { p.src = URL.createObjectURL(f); p.hidden = false; } else { p.hidden = true; p.removeAttribute('src'); }
+  syncUpForm();
+});
+['codeInput', 'followerInput'].forEach(id => document.getElementById(id).addEventListener('input', syncUpForm));
+document.getElementById('upForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = document.getElementById('codeInput').value.trim();
+  const follower = document.getElementById('followerInput').value.trim();
   const notice = document.getElementById('uploadNotice');
-  if (!links.length) { notice.textContent = '没识别到有效链接，请粘贴以 http:// 或 https:// 开头的房源链接。'; notice.classList.add('show'); return; }
-  const text = '请解析以下 ' + links.length + ' 条房源链接，提取小区名、户型、面积、楼层、挂牌价和房源编码，更新到房源议价表（底价我会单独发）：\n' + links.map((l, i) => (i + 1) + '. ' + l).join('\n');
+  if (!shotFile || !code || !follower) { notice.textContent = '房源截图、房源编码、跟进人三项均为必填。'; notice.classList.add('show'); return; }
+  const text = '请录入新房源（其余字段从截图识别，底价我单独给）：\n房源编码：' + code + '\n跟进人：' + follower + '\n截图我会随本条消息一起发出，请查收。';
   try {
     await navigator.clipboard.writeText(text);
-    notice.textContent = '已复制 ' + links.length + ' 条链接的解析清单，现在粘贴发给我即可，我会把结果更新进云端表格。';
+    notice.textContent = '已复制录入清单，现在把这张截图和清单一起发到对话里，妙妙解析后写入云端表格。';
   } catch (_) {
-    document.getElementById('linkInput').value = text;
-    notice.textContent = '浏览器未允许自动复制，已把清单填入上方文本框，请手动全选复制发给我。';
+    notice.textContent = '浏览器未允许自动复制，请直接把截图、房源编码 ' + code + '、跟进人 ' + follower + ' 一起发到对话里。';
   }
   notice.classList.add('show');
 });
