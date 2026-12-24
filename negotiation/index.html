@@ -100,6 +100,34 @@
   .tag { display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #ffedd5; color: var(--bottom-ink); margin-left: 4px; font-weight: 500; }
   .m-sort-bar, .m-view-btn { display: none; }
 
+  /* 顶部筛选：小区搜索 + 户型下拉 */
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .search-box { position: relative; flex: 1 1 240px; min-width: 180px; }
+  .search-box input {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 34px 9px 31px;
+    font: 16px/1.4 inherit; color: var(--ink); background: var(--card); min-height: 36px;
+  }
+  .search-box input:focus { outline: none; border-color: var(--brand); }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+  .search-clear {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%); border: none;
+    background: transparent; color: var(--muted); font-size: 17px; width: 27px; height: 27px;
+    border-radius: 5px; cursor: pointer; line-height: 1;
+  }
+  .search-clear:hover { background: #f3f4f6; color: var(--ink); }
+  .filter-select {
+    appearance: none; -webkit-appearance: none; border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 30px 9px 11px; font: 13px/1.4 inherit; color: var(--ink); background: var(--card)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      no-repeat right 10px center;
+    min-height: 36px; cursor: pointer;
+  }
+  .filter-select:focus { outline: none; border-color: var(--brand); }
+  .filter-note { color: var(--muted); font-size: 11px; margin-left: auto; white-space: nowrap; }
+  .group-row td { background: #eef2ff !important; color: #1e3a8a; font-weight: 700; font-size: 12px; padding: 7px 9px; }
+  tbody tr.group-row:hover td { background: #e0e7ff !important; }
+  .ed-layout-select { width: 100%; margin-top: 6px; font-size: 12px; min-height: 34px; padding: 6px 28px 6px 9px; }
+
   /* 门禁界面 */
   .gate-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom)); }
   .gate { width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,.06); }
@@ -197,6 +225,13 @@
     body:not(.force-table) td.col-bottom { border-radius: 5px; padding: 6px 8px; }
     body:not(.force-table) .act-cell { padding-top: 8px; }
     body:not(.force-table) .empty { padding: 30px 12px; }
+    body:not(.force-table) tbody tr.group-row {
+      display: block; border: none; background: #eef2ff; border-radius: 7px;
+      margin: 12px 0 7px; padding: 6px 10px;
+    }
+    body:not(.force-table) tbody tr.group-row td { display: block; padding: 0; border: none; }
+    body:not(.force-table) tbody tr.group-row td::before { display: none; }
+    .filter-note { margin-left: 0; width: 100%; }
     body.force-table .m-view-btn { color: var(--muted); }
   }
 </style>
@@ -233,6 +268,23 @@
       <button class="btn" id="btnLogout">退出</button>
     </div>
   </header>
+
+  <div class="filter-bar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input id="communitySearch" type="text" placeholder="搜索小区名，按小区展示房源" autocomplete="off">
+      <button class="search-clear" id="btnClearSearch" type="button" aria-label="清除搜索" hidden>×</button>
+    </div>
+    <select class="filter-select" id="layoutFilter" aria-label="按户型筛选">
+      <option value="">全部户型</option>
+      <option value="1">一室</option>
+      <option value="2">两室</option>
+      <option value="3">三室</option>
+      <option value="4">四室</option>
+      <option value="5">五室以上</option>
+    </select>
+    <span class="filter-note" id="filterNote"></span>
+  </div>
 
   <div class="m-sort-bar">
     <button class="m-sort-btn" data-sort="layout" data-label="户型">户型 ↕</button>
@@ -329,7 +381,16 @@
     <form id="editForm">
       <div class="edit-grid">
         <div class="up-field"><label for="edCommunity">小区名</label><input type="text" id="edCommunity" required></div>
-        <div class="up-field"><label for="edLayout">户型</label><input type="text" id="edLayout" placeholder="如 3室2厅2卫" required></div>
+        <div class="up-field"><label for="edLayout">户型</label><input type="text" id="edLayout" placeholder="如 3室2厅2卫" required>
+          <select class="filter-select ed-layout-select" id="edLayoutPreset" aria-label="户型快捷选择">
+            <option value="">快捷选择室数（可选）</option>
+            <option value="1">一室</option>
+            <option value="2">两室</option>
+            <option value="3">三室</option>
+            <option value="4">四室</option>
+            <option value="5">五室以上</option>
+          </select>
+        </div>
         <div class="up-field"><label for="edArea">面积(㎡)</label><input type="text" id="edArea" inputmode="decimal" required></div>
         <div class="up-field"><label for="edFloor">楼层</label><input type="text" id="edFloor" placeholder="如 中层/28层" required></div>
         <div class="up-field"><label for="edListPrice">挂牌价(万)</label><input type="text" id="edListPrice" inputmode="decimal" required></div>
@@ -356,6 +417,7 @@ const KEY_STORE_KEY = 'sanya_negotiation_access_key';
 let cloudApp, auth;
 let houses = [];
 let sortKey = null, sortDir = null;
+let searchText = '', layoutFilter = '';
 let currentKey = '', currentLabel = '';
 
 function initCloud() {
@@ -449,8 +511,27 @@ function cmp(a, b) {
   if (y == null) return -1;
   return sortDir === 'asc' ? x - y : y - x;
 }
+function matchFilters(h) {
+  if (searchText && !String(h.community || '').toLowerCase().includes(searchText)) return false;
+  if (layoutFilter) {
+    const rooms = layoutScore(h.layout)[0];
+    const n = Number(layoutFilter);
+    if (n === 5 ? rooms < 5 : rooms !== n) return false;
+  }
+  return true;
+}
 function displayRows() {
-  return sortKey && sortDir ? houses.slice().sort(cmp) : houses.slice();
+  const rows = houses.filter(matchFilters);
+  return sortKey && sortDir ? rows.sort(cmp) : rows;
+}
+function groupByCommunity(rows) {
+  const map = new Map();
+  rows.forEach(h => {
+    const name = String(h.community || '').trim() || '未填小区';
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(h);
+  });
+  return Array.from(map.entries());
 }
 function hoursLeft(t) {
   const ms = TWO_DAYS - (Date.now() - Number(t));
@@ -471,32 +552,46 @@ function applySort(key) {
   } else { sortKey = key; sortDir = 'asc'; }
   syncSortUI(); render();
 }
+function rowHtml(h) {
+  const id = esc(h._id || ''), code = esc(h.code || ''), soldAt = h.soldAt;
+  const act = soldAt
+    ? `<button class="state-btn sold" data-toggle="${id}" data-issold="1">已售</button><span class="sold-hint">${hoursLeft(soldAt)}</span>`
+    : `<button class="state-btn" data-toggle="${id}" data-issold="0">在售</button>`;
+  return `<tr${soldAt ? ' class="sold"' : ''}>
+    <td class="code col-code" data-label="编码">${code || '—'}</td>
+    <td class="col-community" data-label="小区" title="${esc(h.community || '')}">${esc(h.community || '—')}</td>
+    <td data-label="户型">${esc(h.layout || '—')}</td>
+    <td class="num" data-label="面积">${h.area != null ? esc(h.area) + '㎡' : '—'}</td>
+    <td data-label="楼层">${esc(h.floor || '—')}</td>
+    <td class="num" data-label="挂牌价">${h.listPrice != null ? esc(h.listPrice) + '万' : '—'}</td>
+    <td class="num col-bottom" data-label="底价">${h.floorPrice != null ? esc(h.floorPrice) + '万' : '<span style="font-weight:400;opacity:.65">待补</span>'}</td>
+    <td data-label="跟进人"><input class="follow-input" data-id="${id}" placeholder="填写" value="${esc(h.follower || '')}"></td>
+    <td class="act-cell" data-label="状态">${act}</td>
+    <td class="edit-cell" data-label="编辑"><button class="edit-btn" data-edit="${id}">编辑</button></td>
+  </tr>`;
+}
 function render() {
   expireOldSold();
   const tbody = document.getElementById('tbody');
   const rows = displayRows();
+  const filtering = !!(searchText || layoutFilter);
+  document.getElementById('filterNote').textContent = filtering
+    ? '筛选结果 ' + rows.length + ' / ' + houses.length + ' 套' : '';
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="10"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，选截图并填编码、跟进人、底价，系统自动识别后直接写入云端表格</div></td></tr>';
+    const title = filtering ? '没有符合条件的房源' : '暂无房源';
+    const desc = filtering
+      ? '换个小区名或户型试试，或点搜索框右侧「×」清除筛选'
+      : '点击右上角「录入新房源」，选截图并填编码、跟进人、底价，系统自动识别后直接写入云端表格';
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty"><strong>' + title + '</strong>' + desc + '</div></td></tr>';
     return;
   }
-  tbody.innerHTML = rows.map(h => {
-    const id = esc(h._id || ''), code = esc(h.code || ''), soldAt = h.soldAt;
-    const act = soldAt
-      ? `<button class="state-btn sold" data-toggle="${id}" data-issold="1">已售</button><span class="sold-hint">${hoursLeft(soldAt)}</span>`
-      : `<button class="state-btn" data-toggle="${id}" data-issold="0">在售</button>`;
-    return `<tr${soldAt ? ' class="sold"' : ''}>
-      <td class="code col-code" data-label="编码">${code || '—'}</td>
-      <td class="col-community" data-label="小区" title="${esc(h.community || '')}">${esc(h.community || '—')}</td>
-      <td data-label="户型">${esc(h.layout || '—')}</td>
-      <td class="num" data-label="面积">${h.area != null ? esc(h.area) + '㎡' : '—'}</td>
-      <td data-label="楼层">${esc(h.floor || '—')}</td>
-      <td class="num" data-label="挂牌价">${h.listPrice != null ? esc(h.listPrice) + '万' : '—'}</td>
-      <td class="num col-bottom" data-label="底价">${h.floorPrice != null ? esc(h.floorPrice) + '万' : '<span style="font-weight:400;opacity:.65">待补</span>'}</td>
-      <td data-label="跟进人"><input class="follow-input" data-id="${id}" placeholder="填写" value="${esc(h.follower || '')}"></td>
-      <td class="act-cell" data-label="状态">${act}</td>
-      <td class="edit-cell" data-label="编辑"><button class="edit-btn" data-edit="${id}">编辑</button></td>
-    </tr>`;
-  }).join('');
+  if (searchText) {
+    tbody.innerHTML = groupByCommunity(rows).map(([name, list]) =>
+      `<tr class="group-row"><td colspan="10">${esc(name)} · ${list.length} 套</td></tr>` + list.map(rowHtml).join('')
+    ).join('');
+  } else {
+    tbody.innerHTML = rows.map(rowHtml).join('');
+  }
 }
 let confirmAction = null;
 function askConfirm(title, desc, okText, danger, onOk) {
@@ -544,6 +639,21 @@ document.getElementById('tbody').addEventListener('input', e => {
   }, 400);
 });
 document.querySelectorAll('.sort-btn, .m-sort-btn').forEach(b => b.addEventListener('click', () => applySort(b.dataset.sort)));
+document.getElementById('communitySearch').addEventListener('input', e => {
+  searchText = e.target.value.trim().toLowerCase();
+  document.getElementById('btnClearSearch').hidden = !searchText;
+  render();
+});
+document.getElementById('btnClearSearch').addEventListener('click', () => {
+  const el = document.getElementById('communitySearch');
+  el.value = ''; searchText = '';
+  document.getElementById('btnClearSearch').hidden = true;
+  render(); el.focus();
+});
+document.getElementById('layoutFilter').addEventListener('change', e => {
+  layoutFilter = e.target.value;
+  render();
+});
 document.getElementById('btnView').addEventListener('click', () => {
   const on = document.body.classList.toggle('force-table');
   document.getElementById('btnView').textContent = on ? '切卡片' : '切表格';
@@ -678,6 +788,7 @@ function openEdit(id) {
   document.getElementById('editSub').textContent = '房源编码：' + (h.code || id) + ' · 修改后即时同步云端';
   document.getElementById('edCommunity').value = h.community || '';
   document.getElementById('edLayout').value = h.layout || '';
+  document.getElementById('edLayoutPreset').value = '';
   document.getElementById('edArea').value = h.area != null ? h.area : '';
   document.getElementById('edFloor').value = h.floor || '';
   document.getElementById('edListPrice').value = h.listPrice != null ? h.listPrice : '';
@@ -689,6 +800,13 @@ function openEdit(id) {
 document.getElementById('tbody').addEventListener('click', e => {
   const editBtn = e.target.closest('[data-edit]');
   if (editBtn) openEdit(editBtn.dataset.edit);
+});
+document.getElementById('edLayoutPreset').addEventListener('change', e => {
+  const v = e.target.value;
+  if (!v) return;
+  const cur = document.getElementById('edLayout').value.trim();
+  const tail = cur.replace(/^\d+\s*室/, '').trim();
+  document.getElementById('edLayout').value = v + '室' + (tail ? tail : '');
 });
 document.getElementById('editForm').addEventListener('submit', async e => {
   e.preventDefault();

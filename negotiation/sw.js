@@ -1,4 +1,4 @@
-const CACHE_NAME = "sanya-negotiation-v6";
+const CACHE_NAME = "sanya-negotiation-v7";
 const ASSETS = [
   "./",
   "./index.html",
