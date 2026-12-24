@@ -299,31 +299,31 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
     }
     return step(0);
   }
-  function loadData(){
+  function loadData(pickLatest){
     setStatus('正在加载云端数据…');
     cloudInit().then(loadAllCloud).then(function(a){
       state.demo=false;state.agents=a||[];
       setStatus('云端数据已同步 · 共 '+state.agents.length+' 条记录（'+dayCount()+' 天）');
-      fillDays();render();
+      fillDays(pickLatest);render();
     }).catch(function(e){
       state.demo=true;state.agents=DEMO.slice();
       setStatus('云端读取失败，暂展示示例数据：'+errMsg(e),true);
-      fillDays();render();
+      fillDays(pickLatest);render();
     });
   }
   function dayCount(){
     var s={};state.agents.forEach(function(a){if(a['统计日期'])s[a['统计日期']]=1;});
     return Object.keys(s).length;
   }
-  function fillDays(){
+  function fillDays(pickLatest){
     var seen={},days=[];
     state.agents.forEach(function(a){var d=a['统计日期'];if(d&&!seen[d]){seen[d]=1;days.push(d);}});
     days.sort().reverse();
     var sel=$('#daySel');if(!sel)return;
     sel.innerHTML='';
-    if(!days.length){var o=document.createElement('option');o.textContent='暂无数据';o.value='';sel.appendChild(o);return;}
+    if(!days.length){var o=document.createElement('option');o.textContent='暂无数据';o.value='';sel.appendChild(o);state.day='';return;}
     days.forEach(function(d){var o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);});
-    if(!state.day||days.indexOf(state.day)<0)state.day=days[0];
+    if(pickLatest||!state.day||days.indexOf(state.day)<0)state.day=days[0];
     sel.value=state.day;
   }
 
@@ -337,7 +337,18 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
     list.sort(function(a,b){return num(b[k])-num(a[k]);});
     return list;
   }
-  function fmt(v,t){var n=num(v);if(t==='money')return n>=10000?(n/10000).toFixed(1)+'万':String(n);if(t==='pct'){var s=String(v==null?'':v).trim();return s===''?'':(/%$/.test(s)?s:s+'%');}return String(n);}
+  function fmt(v,t){
+    var n=num(v);
+    if(t==='money')return n>=10000?(n/10000).toFixed(1)+'万':String(n);
+    if(t==='pct'){
+      var s=String(v==null?'':v).trim();
+      if(s==='')return '';
+      if(/%$/.test(s))return s;
+      if(isFinite(n)&&n>=0&&n<=1)return (Math.round(n*1000)/10)+'%';
+      return s+'%';
+    }
+    return String(n);
+  }
 
   function renderPodium(view,list){
     var box=$('#pod-'+view);if(!box)return;
@@ -385,7 +396,7 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
   function closeMask(id){var m=document.getElementById(id);if(m)m.className='mask';}
   $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){closeMask(b.getAttribute('data-close'));});});
   $$('.mask').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.className='mask';});});
-  $('#refreshBtn').addEventListener('click',loadData);
+  $('#refreshBtn').addEventListener('click',function(){loadData();});
   $('#daySel').addEventListener('change',function(e){state.day=e.target.value;render();});
   $('#upBtn').addEventListener('click',function(){openMask('upMask');});
 
@@ -510,9 +521,26 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
             if(NEW_FIELDS.indexOf(ck)>=0)hasNew=true;
           });
           if(!hasName)return;
+          var pctCols={};
+          if(ws['!ref']){
+            var rng=XLSX.utils.decode_range(ws['!ref']);
+            for(var C=rng.s.c;C<=rng.e.c;C++){
+              var hcell=ws[XLSX.utils.encode_cell({r:rng.s.r,c:C})];
+              if(!hcell)continue;
+              var ck2=canonical(hcell.v);
+              if(ck2&&ck2.indexOf('率(%)')>=0){
+                var dcell=ws[XLSX.utils.encode_cell({r:rng.s.r+1,c:C})];
+                if(dcell&&dcell.z&&String(dcell.z).indexOf('%')>=0)pctCols[ck2]=true;
+              }
+            }
+          }
           var target=(hasNew&&!hasCommon)?extra:common;
           arr.forEach(function(raw){
             var o=mapRow(raw);
+            Object.keys(pctCols).forEach(function(ck3){
+              var v=o[ck3];
+              if(typeof v==='number'&&isFinite(v))o[ck3]=(Math.round(v*1000)/10)+'%';
+            });
             if(o['姓名'])target[o['姓名']]=o;
           });
         });
@@ -586,13 +614,13 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
         var id=String(row['姓名']+'_'+row['统计日期']).replace(/[.\/$[\]#]/g,'_');
         var rec={'姓名':row['姓名'],'分组':row['分组']==='agentnew00000001'?'新人':'老员工','统计日期':row['统计日期'],'updatedAt':new Date().toISOString()};
         FIELDS.forEach(function(k){rec[k]=(k.indexOf('率(%)')>=0)?String(row[k]==null?'':row[k]).trim():num(row[k]);});
-        jobs.push(cloudDb.collection(CLOUD_COLL).doc(id).set({data:rec}).catch(function(e){return e;}));
+        jobs.push(cloudDb.collection(CLOUD_COLL).doc(id).set(rec).catch(function(e){return e;}));
       });
       return Promise.all(jobs);
     }).then(function(rs){
       var fail=0;
       rs.forEach(function(r){if(r&&(r.message||r.msg))fail++;});
-      reset();loadData();toast(fail?('导入完成，'+fail+' 条失败'):('已导入 '+rows.length+' 条记录'));
+      reset();state.day='';loadData(true);toast(fail?('导入完成，'+fail+' 条失败'):('已导入 '+rows.length+' 条记录'));
     }).catch(function(e){
       btn.disabled=false;btn.textContent='确认导入';
       toast('导入失败：'+errMsg(e));
