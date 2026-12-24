@@ -1,5 +1,5 @@
-const CACHE_NAME = "miaomiaowu-hero-v1";
-const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "../iphone/icon-192.png"];
+const CACHE_NAME = "miaomiaowu-hero-v2";
+const ASSETS = ["./", "./index.html", "./cloudbase.full.js", "./manifest.webmanifest", "../iphone/icon-192.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).catch(() => {}));
