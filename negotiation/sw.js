@@ -1,9 +1,12 @@
-const CACHE_NAME = "sanya-negotiation-v1";
+const CACHE_NAME = "sanya-negotiation-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./cloudbase.full.js",
+  "./miaomiaowu-180.png",
+  "./miaomiaowu-192.png",
+  "./miaomiaowu-512.png",
   "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png"
@@ -12,7 +15,7 @@ const ASSETS = [
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE_NAME)
-      .then(c => c.addAll(ASSETS))
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });
