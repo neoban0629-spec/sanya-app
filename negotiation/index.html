@@ -31,7 +31,7 @@
   h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
   .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-  .btn, .state-btn, .sort-btn, .m-sort-btn, .tab { touch-action: manipulation; cursor: pointer; }
+  .btn, .state-btn, .edit-btn, .sort-btn, .m-sort-btn, .tab { touch-action: manipulation; cursor: pointer; }
   .btn {
     appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
     padding: 8px 13px; border-radius: 8px; font-size: 13px; min-height: 36px; transition: .15s;
@@ -45,10 +45,10 @@
   .btn.danger:hover { background: #b91c1c; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; table-layout: fixed; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 920px; table-layout: fixed; }
   col.c-code { width: 108px; } col.c-community { width: 146px; } col.c-layout { width: 114px; }
   col.c-area { width: 78px; } col.c-floor { width: 96px; } col.c-price { width: 96px; }
-  col.c-bottom { width: 96px; } col.c-follower { width: 96px; } col.c-act { width: 100px; }
+  col.c-bottom { width: 96px; } col.c-follower { width: 96px; } col.c-act { width: 92px; } col.c-edit { width: 62px; }
   th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   thead th { background: #f9fafb; font-weight: 600; font-size: 12px; color: #374151; }
   tbody tr:hover td { background: #fafbfc; }
@@ -85,6 +85,11 @@
   .state-btn.sold { border-color: var(--sold); background: var(--sold); color: #fff; }
   .state-btn.sold:hover { background: #b91c1c; }
   .sold-hint { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .edit-btn {
+    appearance: none; border: 1px solid #bfdbfe; background: #eff6ff; color: var(--brand);
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; min-height: 32px;
+  }
+  .edit-btn:hover { background: #dbeafe; }
   tbody tr.sold td { background: #f9fafb !important; color: #9ca3af; text-decoration: line-through; }
   tbody tr.sold .follow-input { text-decoration: line-through; color: #9ca3af; }
   tbody tr.sold .col-bottom { background: #f3f4f6 !important; color: #9ca3af !important; }
@@ -142,6 +147,9 @@
   .up-file input { position: absolute; opacity: 0; width: 1px; height: 1px; left: 0; top: 0; pointer-events: none; }
   .up-pick-row { display: flex; gap: 8px; }
   .up-pick-row .up-file { flex: 1; padding: 12px 8px; }
+  .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  @media (max-width: 480px) { .edit-grid { grid-template-columns: 1fr; } }
+  #edFloorPrice { background: var(--bottom-bg); border-color: #fed7aa !important; color: var(--bottom-ink); font-weight: 700; }
   .up-preview { display: block; max-width: 100%; max-height: 220px; margin: 10px auto 0; border-radius: 7px; border: 1px solid var(--line); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -238,7 +246,7 @@
       <table>
         <colgroup>
           <col class="c-code"><col class="c-community"><col class="c-layout"><col class="c-area">
-          <col class="c-floor"><col class="c-price"><col class="c-bottom"><col class="c-follower"><col class="c-act">
+          <col class="c-floor"><col class="c-price"><col class="c-bottom"><col class="c-follower"><col class="c-act"><col class="c-edit">
         </colgroup>
         <thead>
           <tr>
@@ -251,6 +259,7 @@
             <th class="col-bottom"><span class="th-inner">底价(万)<span class="tag">内部</span> <button class="sort-btn" data-sort="floorPrice" title="按底价高低排序">↕</button></span></th>
             <th>跟进人</th>
             <th>状态</th>
+            <th>编辑</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -266,7 +275,7 @@
 <div class="mask" id="uploadMask">
   <div class="modal">
     <h2>录入新房源</h2>
-    <p class="desc">只需三项，全部必填。其余字段由妙妙从截图识别并写入云端表格。</p>
+    <p class="desc">四项全部必填：截图、房源编码、跟进人、底价。其余字段由妙妙从截图识别并写入云端表格。</p>
     <form id="upForm">
       <div class="up-field">
         <label>房源截图<span class="req">*</span></label>
@@ -288,6 +297,10 @@
         <label for="followerInput">跟进人<span class="req">*</span></label>
         <input type="text" id="followerInput" placeholder="填写跟进人姓名" required>
       </div>
+      <div class="up-field">
+        <label for="bottomInput">底价(万)<span class="req">*</span></label>
+        <input type="text" id="bottomInput" inputmode="decimal" placeholder="内部底价，单位万元，不对外" required>
+      </div>
       <div class="notice" id="uploadNotice"></div>
       <div class="modal-foot">
         <button class="btn" type="button" data-close="uploadMask">取消</button>
@@ -305,6 +318,29 @@
       <button class="btn" id="confirmCancel">取消</button>
       <button class="btn danger" id="confirmOk">确认</button>
     </div>
+  </div>
+</div>
+
+<div class="mask" id="editMask">
+  <div class="modal">
+    <h2>编辑房源信息</h2>
+    <p class="desc" id="editSub">房源编码：—</p>
+    <form id="editForm">
+      <div class="edit-grid">
+        <div class="up-field"><label for="edCommunity">小区名</label><input type="text" id="edCommunity" required></div>
+        <div class="up-field"><label for="edLayout">户型</label><input type="text" id="edLayout" placeholder="如 3室2厅2卫" required></div>
+        <div class="up-field"><label for="edArea">面积(㎡)</label><input type="text" id="edArea" inputmode="decimal" required></div>
+        <div class="up-field"><label for="edFloor">楼层</label><input type="text" id="edFloor" placeholder="如 中层/28层" required></div>
+        <div class="up-field"><label for="edListPrice">挂牌价(万)</label><input type="text" id="edListPrice" inputmode="decimal" required></div>
+        <div class="up-field"><label for="edFloorPrice">底价(万)<span class="tag">内部</span></label><input type="text" id="edFloorPrice" inputmode="decimal" required></div>
+        <div class="up-field"><label for="edFollower">跟进人</label><input type="text" id="edFollower" required></div>
+      </div>
+      <div class="notice" id="editNotice"></div>
+      <div class="modal-foot">
+        <button class="btn" type="button" data-close="editMask">取消</button>
+        <button class="btn primary" type="submit" id="btnSaveEdit">保存修改</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -439,7 +475,7 @@ function render() {
   const tbody = document.getElementById('tbody');
   const rows = displayRows();
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，把截图、编码和跟进人发给我，解析后自动补进云端表格</div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，把截图、编码、底价和跟进人发给我，解析后自动补进云端表格</div></td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(h => {
@@ -457,6 +493,7 @@ function render() {
       <td class="num col-bottom" data-label="底价">${h.floorPrice != null ? esc(h.floorPrice) + '万' : '<span style="font-weight:400;opacity:.65">待补</span>'}</td>
       <td data-label="跟进人"><input class="follow-input" data-id="${id}" placeholder="填写" value="${esc(h.follower || '')}"></td>
       <td class="act-cell" data-label="状态">${act}</td>
+      <td class="edit-cell" data-label="编辑"><button class="edit-btn" data-edit="${id}">编辑</button></td>
     </tr>`;
   }).join('');
 }
@@ -551,7 +588,8 @@ function openMask(id) { document.getElementById(id).classList.add('show'); }
 function closeMask(id) { document.getElementById(id).classList.remove('show'); }
 let shotFile = null;
 function syncUpForm() {
-  const ok = !!shotFile && !!document.getElementById('codeInput').value.trim() && !!document.getElementById('followerInput').value.trim();
+  const ok = !!shotFile && !!document.getElementById('codeInput').value.trim() &&
+    !!document.getElementById('followerInput').value.trim() && !!document.getElementById('bottomInput').value.trim();
   document.getElementById('btnCopyLinks').disabled = !ok;
 }
 document.getElementById('btnUpload').addEventListener('click', () => {
@@ -576,21 +614,67 @@ function onShotChange(e) {
   syncUpForm();
 }
 ['shotInput', 'shotCamera'].forEach(id => document.getElementById(id).addEventListener('change', onShotChange));
-['codeInput', 'followerInput'].forEach(id => document.getElementById(id).addEventListener('input', syncUpForm));
+['codeInput', 'followerInput', 'bottomInput'].forEach(id => document.getElementById(id).addEventListener('input', syncUpForm));
 document.getElementById('upForm').addEventListener('submit', async e => {
   e.preventDefault();
   const code = document.getElementById('codeInput').value.trim();
   const follower = document.getElementById('followerInput').value.trim();
+  const bottom = document.getElementById('bottomInput').value.trim();
   const notice = document.getElementById('uploadNotice');
-  if (!shotFile || !code || !follower) { notice.textContent = '房源截图、房源编码、跟进人三项均为必填。'; notice.classList.add('show'); return; }
-  const text = '请录入新房源（其余字段从截图识别，底价我单独给）：\n房源编码：' + code + '\n跟进人：' + follower + '\n截图我会随本条消息一起发出，请查收。';
+  if (!shotFile || !code || !follower || !bottom) { notice.textContent = '房源截图、房源编码、跟进人、底价四项均为必填。'; notice.classList.add('show'); return; }
+  const text = '请录入新房源（其余字段从截图识别）：\n房源编码：' + code + '\n底价：' + bottom + '万\n跟进人：' + follower + '\n截图我会随本条消息一起发出，请查收。';
   try {
     await navigator.clipboard.writeText(text);
     notice.textContent = '已复制录入清单，现在把这张截图和清单一起发到对话里，妙妙解析后写入云端表格。';
   } catch (_) {
-    notice.textContent = '浏览器未允许自动复制，请直接把截图、房源编码 ' + code + '、跟进人 ' + follower + ' 一起发到对话里。';
+    notice.textContent = '浏览器未允许自动复制，请直接把截图、房源编码 ' + code + '、底价 ' + bottom + '万、跟进人 ' + follower + ' 一起发到对话里。';
   }
   notice.classList.add('show');
+});
+
+let editId = null;
+function openEdit(id) {
+  const h = houses.find(x => (x._id || '') === id);
+  if (!h) return;
+  editId = id;
+  document.getElementById('editSub').textContent = '房源编码：' + (h.code || id) + ' · 修改后即时同步云端';
+  document.getElementById('edCommunity').value = h.community || '';
+  document.getElementById('edLayout').value = h.layout || '';
+  document.getElementById('edArea').value = h.area != null ? h.area : '';
+  document.getElementById('edFloor').value = h.floor || '';
+  document.getElementById('edListPrice').value = h.listPrice != null ? h.listPrice : '';
+  document.getElementById('edFloorPrice').value = h.floorPrice != null ? h.floorPrice : '';
+  document.getElementById('edFollower').value = h.follower || '';
+  document.getElementById('editNotice').className = 'notice';
+  openMask('editMask');
+}
+document.getElementById('tbody').addEventListener('click', e => {
+  const editBtn = e.target.closest('[data-edit]');
+  if (editBtn) openEdit(editBtn.dataset.edit);
+});
+document.getElementById('editForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const notice = document.getElementById('editNotice');
+  try {
+    const r = await callGate('updateHouse', {
+      id: editId,
+      fields: {
+        community: document.getElementById('edCommunity').value.trim(),
+        layout: document.getElementById('edLayout').value.trim(),
+        area: document.getElementById('edArea').value.trim(),
+        floor: document.getElementById('edFloor').value.trim(),
+        listPrice: document.getElementById('edListPrice').value.trim(),
+        floorPrice: document.getElementById('edFloorPrice').value.trim(),
+        follower: document.getElementById('edFollower').value.trim()
+      }
+    });
+    if (typeof r.updated === 'number' && r.updated === 0) throw new Error('未更新任何字段');
+    closeMask('editMask');
+    await loadHouses();
+  } catch (err) {
+    notice.textContent = '保存失败：' + (err.message || err);
+    notice.classList.add('show');
+  }
 });
 document.getElementById('btnExport').addEventListener('click', () => {
   const cols = [['code','房源编码'],['community','小区名'],['layout','户型'],['area','面积(㎡)'],['floor','楼层'],['listPrice','挂牌价(万)'],['floorPrice','底价(万)'],['follower','跟进人'],['status','状态']];
