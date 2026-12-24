@@ -135,10 +135,14 @@
   }
   .up-field input[type="text"]:focus { outline: none; border-color: var(--brand); }
   .up-file {
-    display: block; border: 1px dashed #cbd5e1; border-radius: 9px; padding: 14px 12px;
+    position: relative; display: block; border: 1px dashed #cbd5e1; border-radius: 9px; padding: 14px 12px;
     text-align: center; color: var(--muted); font-size: 12px; background: #fafbfc; cursor: pointer;
+    min-height: 44px; display: flex; align-items: center; justify-content: center; margin-bottom: 0;
   }
-  .up-file input { display: none; }
+  .up-file.alt { background: #fff; }
+  .up-file input { position: absolute; opacity: 0; width: 1px; height: 1px; left: 0; top: 0; pointer-events: none; }
+  .up-pick-row { display: flex; gap: 8px; }
+  .up-pick-row .up-file { flex: 1; padding: 12px 8px; }
   .up-preview { display: block; max-width: 100%; max-height: 220px; margin: 10px auto 0; border-radius: 7px; border: 1px solid var(--line); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -267,9 +271,14 @@
     <form id="upForm">
       <div class="up-field">
         <label>房源截图<span class="req">*</span></label>
-        <label class="up-file" for="shotInput">点击选择 / 拍摄一张房源详情页截图（仅一张）
-          <input type="file" id="shotInput" accept="image/*" capture="environment" required>
-        </label>
+        <div class="up-pick-row">
+          <label class="up-file" for="shotInput">从相册选择
+            <input type="file" id="shotInput" accept="image/*">
+          </label>
+          <label class="up-file alt" for="shotCamera">直接拍照
+            <input type="file" id="shotCamera" accept="image/*" capture="environment">
+          </label>
+        </div>
         <img class="up-preview" id="shotPreview" alt="截图预览" hidden>
       </div>
       <div class="up-field">
@@ -527,13 +536,18 @@ document.getElementById('btnUpload').addEventListener('click', () => {
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeMask(b.dataset.close)));
 document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); }));
-document.getElementById('shotInput').addEventListener('change', e => {
+function onShotChange(e) {
   const f = e.target.files && e.target.files[0];
   shotFile = f || null;
   const p = document.getElementById('shotPreview');
   if (f) { p.src = URL.createObjectURL(f); p.hidden = false; } else { p.hidden = true; p.removeAttribute('src'); }
+  if (f) {
+    const other = document.getElementById(e.target.id === 'shotInput' ? 'shotCamera' : 'shotInput');
+    other.value = '';
+  }
   syncUpForm();
-});
+}
+['shotInput', 'shotCamera'].forEach(id => document.getElementById(id).addEventListener('change', onShotChange));
 ['codeInput', 'followerInput'].forEach(id => document.getElementById(id).addEventListener('input', syncUpForm));
 document.getElementById('upForm').addEventListener('submit', async e => {
   e.preventDefault();
