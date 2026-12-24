@@ -333,7 +333,8 @@ async function bootstrap() {
 async function checkApproval() {
   try {
     const reg = await db.collection('negotiation_approvals').doc('registry').get();
-    const doc = reg.data || (reg && reg.data && reg.data.data) || {};
+    const raw = reg && reg.data;
+    const doc = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
     const list = Array.isArray(doc.approvedUids) ? doc.approvedUids : [];
     const uid = currentUser && (currentUser.id || currentUser.uid);
     if (uid && list.indexOf(uid) !== -1) {
