@@ -520,7 +520,6 @@ document.getElementById('regForm').addEventListener('submit', async e => {
   const name = document.getElementById('regName').value.trim();
   const phone = document.getElementById('regPhone').value.trim();
   const username = document.getElementById('regUser').value.trim();
-  const pwd = document.getElementById('loginPwd').value;
   const pwdReg = document.getElementById('regPwd').value;
   if (!/^1\d{10}$/.test(phone)) { showGateMsg('请填写正确的 11 位手机号', 'err'); return; }
   if (!/^[A-Za-z0-9][A-Za-z0-9._:+@-]{4,23}$/.test(username)) { showGateMsg('登录账号需 5-24 位，字母或数字开头，仅支持字母数字和 -_.:+@', 'err'); return; }
