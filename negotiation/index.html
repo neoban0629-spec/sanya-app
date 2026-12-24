@@ -31,7 +31,7 @@
   h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
   .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-  .btn, .sold-btn, .undo-btn, .sort-btn, .m-sort-btn, .tab { touch-action: manipulation; cursor: pointer; }
+  .btn, .state-btn, .sort-btn, .m-sort-btn, .tab { touch-action: manipulation; cursor: pointer; }
   .btn {
     appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
     padding: 8px 13px; border-radius: 8px; font-size: 13px; min-height: 36px; transition: .15s;
@@ -41,6 +41,8 @@
   .btn.primary:hover { background: #1e40af; }
   .btn.wide { background: #0f172a; border-color: #0f172a; color: #fff; font-weight: 600; }
   .btn.wide:hover { background: #1e293b; }
+  .btn.danger { background: var(--sold); border-color: var(--sold); color: #fff; font-weight: 600; }
+  .btn.danger:hover { background: #b91c1c; }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 860px; table-layout: fixed; }
@@ -75,16 +77,13 @@
   }
   .follow-input:hover { border-color: var(--line); }
   .follow-input:focus { outline: none; border: 1px solid var(--brand); background: #fff; }
-  .sold-btn {
-    appearance: none; border: none; background: var(--sold); color: #fff;
+  .state-btn {
+    appearance: none; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d;
     padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; min-height: 32px;
   }
-  .sold-btn:hover { background: #b91c1c; }
-  .undo-btn {
-    appearance: none; border: 1px solid var(--line); background: #fff; color: var(--muted);
-    padding: 5px 9px; border-radius: 6px; font-size: 12px; min-height: 32px;
-  }
-  .undo-btn:hover { border-color: var(--muted); color: var(--ink); }
+  .state-btn:hover { background: #dcfce7; }
+  .state-btn.sold { border-color: var(--sold); background: var(--sold); color: #fff; }
+  .state-btn.sold:hover { background: #b91c1c; }
   .sold-hint { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
   tbody tr.sold td { background: #f9fafb !important; color: #9ca3af; text-decoration: line-through; }
   tbody tr.sold .follow-input { text-decoration: line-through; color: #9ca3af; }
@@ -259,7 +258,7 @@
     </div>
   </div>
   <p class="tip">
-    <span>点「已售」该行划线，2 天后自动删除；误点可点「撤销」。跟进人修改后自动同步云端。</span>
+    <span>状态可切换：点「在售」弹窗确认后变为「已售」并划线，2 天后自动删除；已售可再点切回「在售」。跟进人修改后自动同步云端。</span>
     <span>房源数据受云端密钥网关保护，仅老板发放的密钥可读取。</span>
   </p>
 </div>
@@ -295,6 +294,17 @@
         <button class="btn primary" type="submit" id="btnCopyLinks" disabled>生成并复制录入清单</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="mask" id="confirmMask">
+  <div class="modal" style="max-width:400px;">
+    <h2 id="confirmTitle">二次确认</h2>
+    <p class="desc" id="confirmDesc"></p>
+    <div class="modal-foot">
+      <button class="btn" id="confirmCancel">取消</button>
+      <button class="btn danger" id="confirmOk">确认</button>
+    </div>
   </div>
 </div>
 
@@ -435,8 +445,8 @@ function render() {
   tbody.innerHTML = rows.map(h => {
     const id = esc(h._id || ''), code = esc(h.code || ''), soldAt = h.soldAt;
     const act = soldAt
-      ? `<button class="undo-btn" data-undo="${id}">撤销</button><span class="sold-hint">${hoursLeft(soldAt)}</span>`
-      : `<button class="sold-btn" data-sold="${id}">已售</button>`;
+      ? `<button class="state-btn sold" data-toggle="${id}" data-issold="1">已售</button><span class="sold-hint">${hoursLeft(soldAt)}</span>`
+      : `<button class="state-btn" data-toggle="${id}" data-issold="0">在售</button>`;
     return `<tr${soldAt ? ' class="sold"' : ''}>
       <td class="code col-code" data-label="编码">${code || '—'}</td>
       <td class="col-community" data-label="小区" title="${esc(h.community || '')}">${esc(h.community || '—')}</td>
@@ -446,25 +456,43 @@ function render() {
       <td class="num" data-label="挂牌价">${h.listPrice != null ? esc(h.listPrice) + '万' : '—'}</td>
       <td class="num col-bottom" data-label="底价">${h.floorPrice != null ? esc(h.floorPrice) + '万' : '<span style="font-weight:400;opacity:.65">待补</span>'}</td>
       <td data-label="跟进人"><input class="follow-input" data-id="${id}" placeholder="填写" value="${esc(h.follower || '')}"></td>
-      <td class="act-cell" data-label="操作">${act}</td>
+      <td class="act-cell" data-label="状态">${act}</td>
     </tr>`;
   }).join('');
 }
+let confirmAction = null;
+function askConfirm(title, desc, okText, danger, onOk) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmDesc').textContent = desc;
+  const okBtn = document.getElementById('confirmOk');
+  okBtn.textContent = okText;
+  okBtn.className = 'btn ' + (danger ? 'danger' : 'primary');
+  confirmAction = onOk;
+  openMask('confirmMask');
+}
+document.getElementById('confirmCancel').addEventListener('click', () => { confirmAction = null; closeMask('confirmMask'); });
+document.getElementById('confirmOk').addEventListener('click', async () => {
+  const fn = confirmAction;
+  confirmAction = null;
+  closeMask('confirmMask');
+  if (fn) await fn();
+});
 document.getElementById('tbody').addEventListener('click', async e => {
-  const soldBtn = e.target.closest('[data-sold]');
-  if (soldBtn) {
-    try {
-      await callGate('setSold', { id: soldBtn.dataset.sold, value: true });
-      await loadHouses();
-    } catch (err) { alert('标记已售失败：' + (err.message || err)); }
-    return;
-  }
-  const undoBtn = e.target.closest('[data-undo]');
-  if (undoBtn) {
-    try {
-      await callGate('setSold', { id: undoBtn.dataset.undo, value: false });
-      await loadHouses();
-    } catch (err) { alert('撤销失败：' + (err.message || err)); }
+  const btn = e.target.closest('[data-toggle]');
+  if (!btn) return;
+  const id = btn.dataset.toggle;
+  const h = houses.find(x => (x._id || '') === id);
+  const title = h ? ((h.community || '') + (h.code ? '（' + h.code + '）' : '')) : '该房源';
+  if (btn.dataset.issold === '0') {
+    askConfirm('切换为「已售」？', title + ' 将划线显示，并在 48 小时后自动从表格中删除。如误操作，可在 2 天内点「已售」切回在售。', '确认已售', true, async () => {
+      try { await callGate('setSold', { id, value: true }); await loadHouses(); }
+      catch (err) { alert('切换已售失败：' + (err.message || err)); }
+    });
+  } else {
+    askConfirm('切回「在售」？', title + ' 将取消划线并保留在表格中，不再自动删除。', '确认在售', false, async () => {
+      try { await callGate('setSold', { id, value: false }); await loadHouses(); }
+      catch (err) { alert('切回在售失败：' + (err.message || err)); }
+    });
   }
 });
 let followTimer = null;
