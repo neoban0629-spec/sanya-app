@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="妙妙屋英雄榜">
+<meta name="theme-color" content="#c0392b">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../iphone/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<title>妙妙屋英雄榜 · 每日榜单</title>
+<style>
+:root{
+  --bg:#f5f3f0; --card:#ffffff; --ink:#1d2129; --sub:#7a828e; --line:#ece7e2;
+  --red:#c0392b; --red-soft:#fdf0ee; --gold:#c9953f; --green:#2e9e6b;
+  --shadow:0 2px 14px rgba(40,30,20,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 14px 60px}
+
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:11px}
+.trophy{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#c0392b,#e05a3c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 6px 16px rgba(192,57,43,.22)}
+h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:700}
+.subtitle{color:var(--sub);font-size:12px;margin-top:3px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=date],textarea{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--ink);outline:none;font-family:inherit}
+.up-date{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:13px}
+.up-date b{font-weight:700}
+.up-date span{color:var(--sub);font-size:12px}
+select:focus,textarea:focus{border-color:var(--red)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 13px;font-size:13px;color:var(--ink);transition:.15s}
+.btn:hover{border-color:var(--red);color:var(--red)}
+.btn-primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn-primary:hover{background:#a93226;color:#fff}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--sub)}
+.btn-ghost:hover{color:var(--red);border-color:transparent}
+
+.status{font-size:12px;color:var(--sub);margin-bottom:12px}
+.status.warn{color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 16px 12px;margin-bottom:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sec-title{font-size:15px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+.sec-title:before{content:"";width:3px;height:15px;background:var(--red);border-radius:2px}
+.card-note{font-size:11px;color:var(--sub)}
+
+.podium{display:flex;gap:8px;margin:2px 0 12px}
+.pod{flex:1;min-width:0;border-radius:10px;padding:8px 6px;text-align:center;background:#faf8f6;border:1px solid var(--line);overflow:hidden}
+.pod.first{background:linear-gradient(180deg,#fff9ec,#fff);border-color:#ecd8ab}
+.pod-medal{font-size:16px;line-height:1}
+.pod-name{font-weight:700;font-size:13px;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod-score{font-size:17px;font-weight:800;color:var(--red);line-height:1.2}
+
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:11px;color:var(--sub);font-weight:600;text-align:right;padding:7px 3px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th:nth-child(1),th:nth-child(2){text-align:left}
+td{padding:8px 3px;border-bottom:1px solid #f4f1ee;text-align:right;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td:nth-child(1),td:nth-child(2){text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fdfbf9}
+.rk{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:6px;background:#f2f0ed;color:var(--sub);font-weight:700;font-size:11px}
+.rk.top1{background:var(--gold);color:#fff}
+.rk.top2{background:#aeb6c2;color:#fff}
+.rk.top3{background:#cf9a72;color:#fff}
+.who{font-weight:600;font-size:12px}
+.val{font-weight:700;font-size:12px}
+.val.lead{color:var(--red)}
+.empty{text-align:center;color:var(--sub);padding:24px 8px;font-size:12px}
+
+.mask{position:fixed;inset:0;background:rgba(20,18,16,.42);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:640px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.modal-head h3{margin:0;font-size:16px}
+.modal-body{padding:16px 18px}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--sub);background:#faf8f6;border-radius:8px;padding:10px 12px;margin-bottom:12px;line-height:1.7}
+.hint b{color:var(--ink)}
+.up-zone{border:1px dashed #d8d2cc;border-radius:10px;padding:18px;text-align:center;margin-bottom:12px;background:#fdfcfa}
+.up-zone .btn{margin:4px}
+textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom:10px}
+.preview{background:#faf8f6;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--sub);margin-top:10px;display:none}
+.preview.on{display:block}
+.preview b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1d2129;color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;z-index:99;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(max-width:620px){
+  .wrap{padding:14px 10px 50px}
+  h1{font-size:18px}
+  .card{padding:13px 10px 10px}
+  th,td{padding:6px 2px;font-size:11px}
+  .pod-score{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="trophy">&#127942;</div>
+      <div>
+        <h1>妙妙屋英雄榜</h1>
+        <div class="subtitle">业绩榜 · 商机响应榜 · 新人榜 · 按日统计</div>
+      </div>
+    </div>
+    <div class="tools">
+      <select id="daySel" aria-label="统计日期"></select>
+      <button class="btn" id="refreshBtn">刷新</button>
+      <button class="btn btn-primary" id="upBtn">&#128193; 上传表格</button>
+    </div>
+  </div>
+
+  <div class="status" id="status">正在加载云端数据…</div>
+
+  <div class="card" id="card-perf">
+    <div class="card-head"><h3 class="sec-title">业绩榜</h3><span class="card-note">按总业绩排名 · 单量拆分租赁与二手</span></div>
+    <div class="podium" id="pod-perf"></div>
+    <div style="width:100%;overflow:hidden"><table>
+      <colgroup><col style="width:12%"><col style="width:24%"><col style="width:24%"><col style="width:20%"><col style="width:20%"></colgroup>
+      <thead><tr><th>#</th><th>经纪人</th><th>总业绩</th><th>租赁单量</th><th>二手单量</th></tr></thead>
+      <tbody id="body-perf"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" id="card-resp">
+    <div class="card-head"><h3 class="sec-title">商机响应榜</h3><span class="card-note">按响应率排名 · 各环节转化</span></div>
+    <div class="podium" id="pod-resp"></div>
+    <div style="width:100%;overflow:hidden"><table>
+      <colgroup><col style="width:10%"><col style="width:20%"><col style="width:17%"><col style="width:17%"><col style="width:18%"><col style="width:18%"></colgroup>
+      <thead><tr><th>#</th><th>经纪人</th><th>响应率</th><th>复聊率</th><th>转委托</th><th>转成交</th></tr></thead>
+      <tbody id="body-resp"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" id="card-new">
+    <div class="card-head"><h3 class="sec-title">新人榜</h3><span class="card-note">仅新人 · 按电话量排名</span></div>
+    <div class="podium" id="pod-new"></div>
+    <div style="width:100%;overflow:hidden"><table>
+      <colgroup><col style="width:12%"><col style="width:24%"><col style="width:22%"><col style="width:21%"><col style="width:21%"></colgroup>
+      <thead><tr><th>#</th><th>经纪人</th><th>电话量</th><th>跑盘量</th><th>空看量</th></tr></thead>
+      <tbody id="body-new"></tbody>
+    </table></div>
+  </div>
+
+</div>
+
+<!-- 上传弹窗 -->
+<div class="mask" id="upMask">
+  <div class="modal">
+    <div class="modal-head"><h3>上传每日数据表格</h3><button class="btn btn-ghost" data-close="upMask">关闭</button></div>
+    <div class="modal-body">
+      <div class="up-date">
+        <b>统计日期</b>
+        <input type="date" id="upDate" aria-label="统计日期">
+        <span>本次上传的所有数据都记在这一天，表格里不用填日期</span>
+      </div>
+      <div class="hint">
+        <b>Sheet1《全员数据》</b>（老人、新人都填）：<br>
+        姓名、总业绩(元)、租赁单量(套)、二手单量(套)、响应率(%)、复聊率(%)、转委托率(%)、转成交率(%)<br>
+        <b>Sheet2《新人数据》</b>（只填新人，电话/跑盘/空看是新人任务）：<br>
+        姓名、电话量(通)、跑盘量(套)、空看量(次)<br>
+        上传时按姓名自动合并，出现在 Sheet2 的算新人；不用填分组列和日期列，百分比带不带 % 都可以。同一「姓名 + 统计日期」重复上传会覆盖旧记录。
+      </div>
+      <div class="up-zone">
+        <div style="font-size:13px;margin-bottom:8px">选择 Excel / CSV 文件，或直接把表格内容粘贴到下方</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+        <button class="btn btn-primary" id="chooseFileBtn">选择文件</button>
+        <button class="btn" id="tplBtn">下载 Excel 模板</button>
+      </div>
+      <textarea id="pasteBox" placeholder="也可在此粘贴 CSV 内容（第一行是列名）&#10;姓名,总业绩(元),..."></textarea>
+      <div class="preview" id="preview"></div>
+      <div class="hint" style="margin-top:10px;margin-bottom:0">也可以每天把 Excel 直接发给妙妙，由妙妙在对话里帮你导入；两种方式写到同一张表。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="parseBtn">解析预览</button>
+      <button class="btn" data-close="upMask">取消</button>
+      <button class="btn btn-primary" id="importBtn" disabled>确认导入</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.bootcdn.net/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script>
+(function(){
+  var CLOUD_ENV='agentdata-d3gy3iioa56710afc';
+  var CLOUD_COLL='hero_board';
+  var cloudApp=null,cloudDb=null,cloudReady=false;
+  var DRAFT_KEY='rankboard_csv_draft';
+  var COMMON_FIELDS=['总业绩(元)','租赁单量(套)','二手单量(套)','响应率(%)','复聊率(%)','转委托率(%)','转成交率(%)'];
+  var NEW_FIELDS=['电话量(通)','跑盘量(套)','空看量(次)'];
+  var FIELDS=COMMON_FIELDS.concat(NEW_FIELDS);
+  var COLS={
+    perf:{k:'总业绩(元)',t:'money'},
+    resp:{k:'响应率(%)',t:'pct'},
+    new:{k:'电话量(通)',t:'int'}
+  };
+  var ALIAS={
+    '姓名':['姓名','经纪人','名字','name'],
+    '分组':['分组','组别','类型'],
+    '统计日期':['统计日期','日期','统计时间','date'],
+    '总业绩(元)':['总业绩(元)','总业绩','业绩','业绩(元)','佣金'],
+    '租赁单量(套)':['租赁单量(套)','租赁单量','租赁','租赁单'],
+    '二手单量(套)':['二手单量(套)','二手单量','二手','二手单'],
+    '响应率(%)':['响应率(%)','响应率','响应'],
+    '复聊率(%)':['复聊率(%)','复聊率','复聊'],
+    '转委托率(%)':['转委托率(%)','转委托率','转委托'],
+    '转成交率(%)':['转成交率(%)','转成交率','转成交','成交率'],
+    '电话量(通)':['电话量(通)','电话量','电话','电话数'],
+    '跑盘量(套)':['跑盘量(套)','跑盘量','跑盘','跑盘数'],
+    '空看量(次)':['空看量(次)','空看量','空看','空看数']
+  };
+  var TPL_COMMON=['姓名'].concat(COMMON_FIELDS);
+  var TPL_NEW=['姓名'].concat(NEW_FIELDS);
+
+  var DEMO=[
+    {'姓名':'陈晓峰','分组':'老员工','统计日期':'2026-12-20','总业绩(元)':168000,'租赁单量(套)':1,'二手单量(套)':2,'响应率(%)':95,'复聊率(%)':78,'转委托率(%)':34,'转成交率(%)':23,'电话量(通)':0,'跑盘量(套)':0,'空看量(次)':0},
+    {'姓名':'林芷若','分组':'新人','统计日期':'2026-12-20','总业绩(元)':142000,'租赁单量(套)':0,'二手单量(套)':3,'响应率(%)':92,'复聊率(%)':72,'转委托率(%)':31,'转成交率(%)':20,'电话量(通)':410,'跑盘量(套)':32,'空看量(次)':12},
+    {'姓名':'王浩','分组':'老员工','统计日期':'2026-12-20','总业绩(元)':128000,'租赁单量(套)':2,'二手单量(套)':0,'响应率(%)':88,'复聊率(%)':68,'转委托率(%)':27,'转成交率(%)':18,'电话量(通)':0,'跑盘量(套)':0,'空看量(次)':0},
+    {'姓名':'赵一鸣','分组':'新人','统计日期':'2026-12-20','总业绩(元)':115000,'租赁单量(套)':1,'二手单量(套)':1,'响应率(%)':87,'复聊率(%)':65,'转委托率(%)':24,'转成交率(%)':16,'电话量(通)':390,'跑盘量(套)':28,'空看量(次)':10},
+    {'姓名':'周敏','分组':'老员工','统计日期':'2026-12-20','总业绩(元)':105000,'租赁单量(套)':2,'二手单量(套)':0,'响应率(%)':84,'复聊率(%)':62,'转委托率(%)':22,'转成交率(%)':15,'电话量(通)':0,'跑盘量(套)':0,'空看量(次)':0},
+    {'姓名':'李佳怡','分组':'新人','统计日期':'2026-12-20','总业绩(元)':92000,'租赁单量(套)':1,'二手单量(套)':0,'响应率(%)':86,'复聊率(%)':66,'转委托率(%)':20,'转成交率(%)':14,'电话量(通)':370,'跑盘量(套)':26,'空看量(次)':9},
+    {'姓名':'孙鹏','分组':'老员工','统计日期':'2026-12-20','总业绩(元)':84000,'租赁单量(套)':1,'二手单量(套)':0,'响应率(%)':80,'复聊率(%)':58,'转委托率(%)':18,'转成交率(%)':12,'电话量(通)':0,'跑盘量(套)':0,'空看量(次)':0},
+    {'姓名':'吴雨桐','分组':'新人','统计日期':'2026-12-20','总业绩(元)':68000,'租赁单量(套)':0,'二手单量(套)':1,'响应率(%)':78,'复聊率(%)':55,'转委托率(%)':15,'转成交率(%)':10,'电话量(通)':350,'跑盘量(套)':24,'空看量(次)':8}
+  ];
+
+  var state={agents:[],day:'',demo:false,parsed:[]};
+  var $=function(s){return document.querySelector(s);};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+  function escapeHtml(v){
+    var s=String(v==null?'':v),out='';
+    for(var i=0;i<s.length;i++){
+      var c=s.charAt(i);
+      if(c==='&')out+='&amp;';else if(c==='<')out+='&lt;';else if(c==='>')out+='&gt;';
+      else if(c==='"')out+='&quot;';else if(c==="'")out+='&#39;';else out+=c;
+    }
+    return out;
+  }
+  function sanitizeHtml(html){
+    var s=String(html==null?'':html);
+    s=s.replace(/\son\w+\s*=[^ >]+/gi,'');
+    s=s.replace(/javascript:/gi,'');
+    return s;
+  }
+  function setStatus(m,w){var e=$('#status');if(e){e.textContent=m;e.className='status'+(w?' warn':'');}}
+  var tt=null;
+  function toast(m){var e=$('#toast');if(!e)return;e.textContent=m;e.className='toast on';if(tt)clearTimeout(tt);tt=setTimeout(function(){e.className='toast';},2500);}
+  function errMsg(e){return(e&&(e.message||e.msg))||String(e||'未知错误');}
+  function num(v){var n=parseFloat(v);return isNaN(n)?0:n;}
+  function pad(n){return n<10?'0'+n:''+n;}
+
+  function cloudInit(){
+    if(cloudReady&&cloudDb)return Promise.resolve(true);
+    return new Promise(function(resolve,reject){
+      if(window.cloudbase){resolve();return;}
+      var sc=document.createElement('script');
+      sc.src='https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js';
+      sc.onload=function(){resolve();};
+      sc.onerror=function(){reject(new Error('云端 SDK 加载失败'));};
+      document.head.appendChild(sc);
+    }).then(function(){
+      if(!cloudApp)cloudApp=window.cloudbase.init({env:CLOUD_ENV});
+      var auth=cloudApp.auth({persistence:'local'});
+      return auth.hasLoginState().then(function(st){return st?st:auth.signInAnonymously();});
+    }).then(function(){
+      cloudDb=cloudApp.database();cloudReady=true;return true;
+    });
+  }
+  function loadAllCloud(){
+    var acc=[];
+    function step(skip){
+      return cloudDb.collection(CLOUD_COLL).skip(skip).limit(100).get().then(function(res){
+        var rows=res.data||[];acc=acc.concat(rows);
+        if(rows.length===100&&acc.length<2000)return step(skip+100);
+        return acc;
+      });
+    }
+    return step(0);
+  }
+  function loadData(){
+    setStatus('正在加载云端数据…');
+    cloudInit().then(loadAllCloud).then(function(a){
+      state.demo=false;state.agents=a||[];
+      setStatus('云端数据已同步 · 共 '+state.agents.length+' 条记录（'+dayCount()+' 天）');
+      fillDays();render();
+    }).catch(function(e){
+      state.demo=true;state.agents=DEMO.slice();
+      setStatus('云端读取失败，暂展示示例数据：'+errMsg(e),true);
+      fillDays();render();
+    });
+  }
+  function dayCount(){
+    var s={};state.agents.forEach(function(a){if(a['统计日期'])s[a['统计日期']]=1;});
+    return Object.keys(s).length;
+  }
+  function fillDays(){
+    var seen={},days=[];
+    state.agents.forEach(function(a){var d=a['统计日期'];if(d&&!seen[d]){seen[d]=1;days.push(d);}});
+    days.sort().reverse();
+    var sel=$('#daySel');if(!sel)return;
+    sel.innerHTML='';
+    if(!days.length){var o=document.createElement('option');o.textContent='暂无数据';o.value='';sel.appendChild(o);return;}
+    days.forEach(function(d){var o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);});
+    if(!state.day||days.indexOf(state.day)<0)state.day=days[0];
+    sel.value=state.day;
+  }
+
+  function ranked(view){
+    var c=COLS[view],k=c.k;
+    var list=state.agents.filter(function(a){
+      if(state.day&&a['统计日期']!==state.day)return false;
+      if(view==='new'&&a['分组']!=='新人')return false;
+      return true;
+    }).slice();
+    list.sort(function(a,b){return num(b[k])-num(a[k]);});
+    return list;
+  }
+  function fmt(v,t){var n=num(v);if(t==='money')return n>=10000?(n/10000).toFixed(1)+'万':String(n);if(t==='pct'){var s=String(v==null?'':v).trim();return s===''?'':(/%$/.test(s)?s:s+'%');}return String(n);}
+
+  function renderPodium(view,list){
+    var box=$('#pod-'+view);if(!box)return;
+    if(!list.length){box.innerHTML='<div class="empty">当日暂无数据</div>';return;}
+    var main=COLS[view],med=['&#129351;','&#129352;','&#129353;'];
+    var html='';
+    for(var i=0;i<3;i++){
+      if(!list[i])break;
+      var a=list[i];
+      html+='<div class="pod '+(i===0?'first':'')+'">'
+        +'<div class="pod-medal">'+med[i]+'</div>'
+        +'<div class="pod-name">'+escapeHtml(a['姓名'])+'</div>'
+        +'<div class="pod-score">'+fmt(a[main.k],main.t)+'</div>'
+        +'</div>';
+    }
+    box.innerHTML=sanitizeHtml(html);
+  }
+  function renderTable(view,list){
+    var body=$('#body-'+view);if(!body)return;
+    if(!list.length){body.innerHTML='<tr><td colspan="5" style="text-align:center"><div class="empty">暂无符合条件的经纪人</div></td></tr>';return;}
+    var cols=view==='resp'?['响应率(%)','复聊率(%)','转委托率(%)','转成交率(%)']:
+             view==='new'?['电话量(通)','跑盘量(套)','空看量(次)']:
+             ['总业绩(元)','租赁单量(套)','二手单量(套)'];
+    var types=view==='resp'?['pct','pct','pct','pct']:['int','int','int'];
+    var maxs={};
+    cols.forEach(function(c){var m=0;list.forEach(function(a){if(num(a[c])>m)m=num(a[c]);});maxs[c]=m;});
+    var html='';
+    list.forEach(function(a,i){
+      html+='<tr>'
+        +'<td><span class="rk '+(i<3?'top'+(i+1):'')+'">'+(i+1)+'</span></td>'
+        +'<td class="who">'+escapeHtml(a['姓名'])+'</td>';
+      cols.forEach(function(c,j){
+        var lead=num(a[c])>0&&num(a[c])===maxs[c];
+        html+='<td><span class="val'+(lead?' lead':'')+'">'+fmt(a[c],types[j])+'</span></td>';
+      });
+      html+='</tr>';
+    });
+    body.innerHTML=sanitizeHtml(html);
+  }
+  function render(){
+    ['perf','resp','new'].forEach(function(v){var list=ranked(v);renderPodium(v,list);renderTable(v,list);});
+  }
+
+  function openMask(id){var m=document.getElementById(id);if(m)m.className='mask on';}
+  function closeMask(id){var m=document.getElementById(id);if(m)m.className='mask';}
+  $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){closeMask(b.getAttribute('data-close'));});});
+  $$('.mask').forEach(function(m){m.addEventListener('click',function(e){if(e.target===m)m.className='mask';});});
+  $('#refreshBtn').addEventListener('click',loadData);
+  $('#daySel').addEventListener('change',function(e){state.day=e.target.value;render();});
+  $('#upBtn').addEventListener('click',function(){openMask('upMask');});
+
+  function downloadTemplate(){
+    if(window.XLSX){
+      try{
+        var wb=XLSX.utils.book_new();
+        [['全员数据',TPL_COMMON],['新人数据',TPL_NEW]].forEach(function(pair){
+          var ws=XLSX.utils.aoa_to_sheet([pair[1]]);
+          ws['!cols']=pair[1].map(function(){return {wch:14};});
+          XLSX.utils.book_append_sheet(wb,ws,pair[0]);
+        });
+        XLSX.writeFile(wb,'妙妙屋英雄榜每日数据上传模板.xlsx');
+        toast('Excel 模板已下载');
+        return;
+      }catch(e){}
+    }
+    var csv='\ufeff'+TPL_COMMON.join(',')+'\n';
+    var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='妙妙屋英雄榜导入模板.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    toast('模板已下载');
+  }
+  $('#tplBtn').addEventListener('click',downloadTemplate);
+
+  function normHeader(h){return String(h==null?'':h).trim().replace(/\s+/g,'');}
+  function canonical(h){
+    var x=normHeader(h);
+    for(var key in ALIAS){
+      var arr=ALIAS[key];
+      for(var i=0;i<arr.length;i++){if(normHeader(arr[i])===x)return key;}
+    }
+    return null;
+  }
+  function toGroup(v){
+    var s=String(v==null?'':v).trim();
+    if(s==='新人'||s==='agentnew00000001')return 'agentnew00000001';
+    return 'seniorag00000001';
+  }
+  function toDate(v){
+    if(v==null||v==='')return '';
+    if(v instanceof Date)return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+    var s=String(v).trim();
+    if(/^[0-9]+(\.[0-9]+)?$/.test(s)&&window.XLSX&&XLSX.SSF){
+      try{var d=XLSX.SSF.parse_date_code(parseFloat(s));if(d)return d.y+'-'+pad(d.m)+'-'+pad(d.d);}catch(e){}
+    }
+    s=s.split('/').join('-');
+    var m=s.match(/([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/);
+    if(m)return m[1]+'-'+pad(parseInt(m[2],10))+'-'+pad(parseInt(m[3],10));
+    return s;
+  }
+  function mapRow(raw){
+    var o={};
+    for(var h in raw){
+      if(!Object.prototype.hasOwnProperty.call(raw,h))continue;
+      var k=canonical(h);if(k)o[k]=raw[h];
+    }
+    o['姓名']=String(o['姓名']==null?'':o['姓名']).trim();
+    o['统计日期']=toDate(o['统计日期']);
+    o['分组']=toGroup(o['分组']);
+    return o;
+  }
+  function splitCSVLine(line){
+    var out=[],cur='',q=false;
+    for(var i=0;i<line.length;i++){
+      var c=line.charAt(i);
+      if(c==='"'){if(q&&line.charAt(i+1)==='"'){cur+='"';i++;}else q=!q;}
+      else if(c===','&&!q){out.push(cur);cur='';}
+      else cur+=c;
+    }
+    out.push(cur);return out;
+  }
+  function parseCSVText(text){
+    var lines=String(text||'').split(/\r?\n/).filter(function(l){return l.trim()!=='';});
+    if(lines.length<2)return [];
+    var heads=splitCSVLine(lines[0]);
+    var out=[];
+    for(var i=1;i<lines.length;i++){
+      var cells=splitCSVLine(lines[i]),raw={};
+      heads.forEach(function(h,j){raw[h]=cells[j]==null?'':cells[j].replace(/^\ufeff/,'');});
+      out.push(mapRow(raw));
+    }
+    return out;
+  }
+  function mergeSheets(common,extra){
+    var rows=[];
+    Object.keys(common).forEach(function(n){
+      var o=common[n],ex=extra[n];
+      o['分组']=(ex||o['分组']==='agentnew00000001')?'agentnew00000001':'seniorag00000001';
+      NEW_FIELDS.forEach(function(k){
+        if(ex)o[k]=num(ex[k]);
+        else if(o[k]==null||o[k]==='')o[k]=0;
+      });
+      rows.push(o);
+    });
+    Object.keys(extra).forEach(function(n){
+      if(common[n])return;
+      var o=extra[n];o['分组']='agentnew00000001';
+      COMMON_FIELDS.forEach(function(k){o[k]=0;});
+      rows.push(o);
+    });
+    return rows;
+  }
+  function parseExcelFile(file,cb,err){
+    var reader=new FileReader();
+    reader.onload=function(e){
+      try{
+        if(!window.XLSX)throw new Error('解析库未加载，请把 Excel 另存为 CSV 后再试，或直接发给妙妙导入');
+        var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+        var common={},extra={};
+        wb.SheetNames.forEach(function(sn){
+          if(sn.indexOf('说明')>=0||sn.indexOf('示例')>=0)return;
+          var ws=wb.Sheets[sn];if(!ws)return;
+          var arr=XLSX.utils.sheet_to_json(ws,{defval:''});
+          if(!arr.length)return;
+          var keys=Object.keys(arr[0]||{}),hasName=false,hasCommon=false,hasNew=false;
+          keys.forEach(function(k){
+            var ck=canonical(k);
+            if(ck==='姓名')hasName=true;
+            if(COMMON_FIELDS.indexOf(ck)>=0)hasCommon=true;
+            if(NEW_FIELDS.indexOf(ck)>=0)hasNew=true;
+          });
+          if(!hasName)return;
+          var target=(hasNew&&!hasCommon)?extra:common;
+          arr.forEach(function(raw){
+            var o=mapRow(raw);
+            if(o['姓名'])target[o['姓名']]=o;
+          });
+        });
+        cb(mergeSheets(common,extra));
+      }catch(ex){err(ex);}
+    };
+    reader.onerror=function(){err(new Error('文件读取失败'));};
+    reader.readAsArrayBuffer(file);
+  }
+  function chosenDate(){
+    var v=$('#upDate').value;
+    if(v)return v;
+    var d=new Date();
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  }
+  function showPreview(rows){
+    var pick=chosenDate();
+    state.parsed=rows.filter(function(r){return r['姓名'];}).map(function(r){
+      if(!r['统计日期'])r['统计日期']=pick;
+      return r;
+    });
+    var pv=$('#preview');
+    if(!state.parsed.length){
+      pv.className='preview on';
+      pv.innerHTML='未识别到有效数据行。请确认首行是列名，且包含「姓名」列。';
+      $('#importBtn').disabled=true;return;
+    }
+    var dates={},names=[];
+    state.parsed.forEach(function(r){dates[r['统计日期']]=1;if(names.length<5)names.push(r['姓名']);});
+    var ds=Object.keys(dates).join('、');
+    pv.className='preview on';
+    var tip='识别到 <b>'+state.parsed.length+'</b> 行 · 日期 <b>'+escapeHtml(ds)+'</b> · 经纪人示例：'+escapeHtml(names.join('、'))+(state.parsed.length>5?' 等':'')+'。确认后将按「姓名+日期」覆盖写入云端。';
+    pv.innerHTML=sanitizeHtml(tip);
+    $('#importBtn').disabled=false;
+  }
+  function parseAction(){
+    var text=$('#pasteBox').value;
+    if(text.trim()){
+      try{showPreview(parseCSVText(text));}catch(e){toast('CSV 解析失败：'+errMsg(e));}
+      return;
+    }
+    var f=$('#fileInput').files&&$('#fileInput').files[0];
+    if(!f){toast('请选择文件或粘贴表格内容');return;}
+    parseExcelFile(f,showPreview,function(e){toast(errMsg(e));});
+  }
+  $('#parseBtn').addEventListener('click',parseAction);
+  $('#chooseFileBtn').addEventListener('click',function(){$('#fileInput').click();});
+
+  $('#importBtn').addEventListener('click',function(){
+    var rows=state.parsed;if(!rows.length)return;
+    var btn=$('#importBtn');btn.disabled=true;btn.textContent='导入中…';
+    function reset(){
+      btn.disabled=false;btn.textContent='确认导入';
+      closeMask('upMask');$('#pasteBox').value='';state.parsed=[];
+      $('#preview').className='preview';$('#importBtn').disabled=true;
+      try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
+    }
+    if(state.demo){
+      rows.forEach(function(row){
+        var found=null;
+        state.agents.forEach(function(a){if(a['姓名']===row['姓名']&&a['统计日期']===row['统计日期'])found=a;});
+        var rec={'姓名':row['姓名'],'分组':row['分组']==='agentnew00000001'?'新人':'老员工','统计日期':row['统计日期']};
+        FIELDS.forEach(function(k){rec[k]=(k.indexOf('率(%)')>=0)?String(row[k]==null?'':row[k]).trim():num(row[k]);});
+        if(found){for(var k in rec)found[k]=rec[k];}else state.agents.push(rec);
+      });
+      fillDays();render();reset();toast('已导入 '+rows.length+' 条记录');return;
+    }
+    cloudInit().then(function(){
+      var jobs=[];
+      rows.forEach(function(row){
+        var id=String(row['姓名']+'_'+row['统计日期']).replace(/[.\/$[\]#]/g,'_');
+        var rec={'姓名':row['姓名'],'分组':row['分组']==='agentnew00000001'?'新人':'老员工','统计日期':row['统计日期'],'updatedAt':new Date().toISOString()};
+        FIELDS.forEach(function(k){rec[k]=(k.indexOf('率(%)')>=0)?String(row[k]==null?'':row[k]).trim():num(row[k]);});
+        jobs.push(cloudDb.collection(CLOUD_COLL).doc(id).set({data:rec}).catch(function(e){return e;}));
+      });
+      return Promise.all(jobs);
+    }).then(function(rs){
+      var fail=0;
+      rs.forEach(function(r){if(r&&(r.message||r.msg))fail++;});
+      reset();loadData();toast(fail?('导入完成，'+fail+' 条失败'):('已导入 '+rows.length+' 条记录'));
+    }).catch(function(e){
+      btn.disabled=false;btn.textContent='确认导入';
+      toast('导入失败：'+errMsg(e));
+    });
+  });
+
+  try{var d=localStorage.getItem(DRAFT_KEY);if(d)$('#pasteBox').value=d;}catch(e){}
+  $('#pasteBox').addEventListener('input',function(){try{localStorage.setItem(DRAFT_KEY,$('#pasteBox').value);}catch(e){}});
+
+  $('#upDate').value=chosenDate();
+  loadData();
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(function(){});}
+})();
+</script>
+</body>
+</html>
