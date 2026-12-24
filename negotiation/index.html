@@ -190,40 +190,19 @@
 </head>
 <body>
 
-<!-- 门禁：未登录 / 未批准 -->
+<!-- 门禁：输入老板授权密钥 -->
 <div class="gate-wrap" id="gateWrap">
   <div class="gate">
-    <div class="lock">🔒 实名注册 · 老板批准后访问</div>
+    <div class="lock">🔒 授权密钥访问 · 永久有效</div>
     <h2>三亚房源议价表</h2>
-    <p class="lead">房源与底价仅对已批准账号开放，未经批准无法查看任何数据。</p>
+    <p class="lead">房源与底价仅对老板发放的密钥开放。输入密钥一次，本机长期免输入。</p>
 
-    <div id="gateAuth">
-      <div class="tabs">
-        <button class="tab on" data-tab="login">账号登录</button>
-        <button class="tab" data-tab="register">实名注册申请</button>
-      </div>
-
-      <form id="loginForm">
-        <div class="field"><label>手机号</label><input id="loginUser" type="tel" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号" required></div>
-        <div class="field"><label>密码</label><input id="loginPwd" type="password" autocomplete="current-password" placeholder="输入密码" required></div>
-        <button class="btn primary" type="submit" id="loginBtn">登录</button>
-        <div class="hint">手机号即登录账号，登录后 30 天内免登录进入。</div>
-      </form>
-
-      <form id="regForm" hidden>
-        <div class="field"><label>真实姓名</label><input id="regName" placeholder="请填写真实姓名" required></div>
-        <div class="field"><label>手机号</label><input id="regPhone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="11 位手机号（即登录账号）" required></div>
-        <div class="field"><label>设置密码</label><input id="regPwd" type="password" autocomplete="new-password" placeholder="至少 8 位，含大小写/数字/符号中三类" required></div>
-        <button class="btn primary" type="submit" id="regBtn">提交实名注册申请</button>
-        <div class="hint">无需另填账号，手机号即登录账号；提交后需老板批准，批准完成前看不到任何房源信息。</div>
-      </form>
-      <div class="msg" id="gateMsg"></div>
-    </div>
-
-    <div id="gatePending" hidden>
-      <div class="status-box" id="pendingText"></div>
-      <div style="margin-top:14px;text-align:right;"><button class="btn" id="pendingOut">退出登录</button></div>
-    </div>
+    <form id="keyForm">
+      <div class="field"><label>授权密钥</label><input id="keyInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入老板提供的密钥" required></div>
+      <button class="btn primary" type="submit" id="keyBtn">验证并进入</button>
+      <div class="hint">无需注册、无用户数限制；密钥永久有效，作废或重发请联系老板。</div>
+    </form>
+    <div class="msg" id="gateMsg"></div>
   </div>
 </div>
 
@@ -276,7 +255,7 @@
   </div>
   <p class="tip">
     <span>点「已售」该行划线，2 天后自动删除；误点可点「撤销」。跟进人修改后自动同步云端。</span>
-    <span>房源数据受云端权限保护，仅老板批准的账号可读取。</span>
+    <span>房源数据受云端密钥网关保护，仅老板发放的密钥可读取。</span>
   </p>
 </div>
 
@@ -315,105 +294,70 @@
 const CLOUD_ENV = 'agentdata-d3gy3iioa56710afc';
 const PUB_KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjlkMWRjMzFlLWI0ZDAtNDQ4Yi1hNzZmLWIwY2M2M2Q4MTQ5OCJ9.eyJpc3MiOiJodHRwczovL2FnZW50ZGF0YS1kM2d5M2lpb2E1NjcxMGFmYy5hcC1zaGFuZ2hhaS50Y2ItYXBpLnRlbmNlbnRjbG91ZGFwaS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoiYWdlbnRkYXRhLWQzZ3kzaWlvYTU2NzEwYWZjIiwiZXhwIjo0MTAwMzgxMTcxLCJpYXQiOjE3OTY2OTc5NzEsIm5vbmNlIjoiclJ6NXpRNWhUcHkzVDRVTjVVbGpVUSIsImF0X2hhc2giOiJyUno1elE1aFRweTNUNFVONVVsalVRIiwibmFtZSI6IkFub255bW91cyIsInNjb3BlIjoiYW5vbnltb3VzIiwicHJvamVjdF9pZCI6ImFnZW50ZGF0YS1kM2d5M2lpb2E1NjcxMGFmYyIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJ1c2VyX3R5cGUiOiIiLCJjbGllbnRfdHlwZSI6ImNsaWVudF91c2VyIiwiaXNfc3lzdGVtX2FkbWluIjpmYWxzZX0.QpuGS6QXp9MU6UPXbHd6zzbqFpFQI5OVzBABUCK4X2xWbtGJfmCOJEB66wlj_RH3qXBRo7DWCMMAiqWc7GkaUkduseun-C044O2DShL7LykdHGZqC05DZXKz0rLjCUKdt4tL3XfS3YT4OlqDM-r4rS0B_1aPPjhRL6CBRaKvA1UKjo8QU_IQLVP_RsBjfuJGnUtkizJXUSivNze6eFaHzXbO4SetbLLeP53dTNOzRIW_nQqEUbXuYsQ8PlC0FKVBNZI6ipitILsLVG__ctlA73mMtPrzcjTBw7g8Ind1dqTcKvyRJ2qfzAfToJdJB8gzYmaZjEfKCMdA9kY_8HNUsw';
 const TWO_DAYS = 48 * 3600 * 1000;
-const THIRTY_DAYS = 30 * 24 * 3600 * 1000;
-const LOGIN_AT_KEY = 'sanya_negotiation_login_at';
+const KEY_STORE_KEY = 'sanya_negotiation_access_key';
 
-let cloudApp, auth, db;
+let cloudApp, auth;
 let houses = [];
 let sortKey = null, sortDir = null;
-let currentUser = null;
+let currentKey = '', currentLabel = '';
 
 function initCloud() {
-  if (cloudApp && auth && db) return;
-  if (!window.cloudbase) throw new Error('云端组件未加载，请打开线上链接 https://neoban0629-spec.github.io/sanya-app/negotiation/ 登录');
+  if (cloudApp && auth) return;
+  if (!window.cloudbase) throw new Error('云端组件未加载，请打开线上链接 https://neoban0629-spec.github.io/sanya-app/negotiation/ 重试');
   cloudApp = window.cloudbase.init({ env: CLOUD_ENV, region: 'ap-shanghai', accessKey: PUB_KEY });
   auth = typeof cloudApp.auth === 'function' ? cloudApp.auth() : cloudApp.auth;
-  db = typeof cloudApp.database === 'function' ? cloudApp.database() : cloudApp.database;
-  if (!auth) throw new Error('登录组件未就绪，请通过线上链接打开并刷新页面');
+  if (!auth) throw new Error('云端连接未就绪，请通过线上链接打开并刷新页面');
+}
+async function ensureAnon() {
+  initCloud();
+  try {
+    const s = await auth.getSession();
+    if (s && s.data && s.data.session) return;
+  } catch (_) {}
+  const r = await auth.signInAnonymously();
+  if (r && r.error) throw new Error(r.error.message);
+}
+async function callGate(action, extra) {
+  await ensureAnon();
+  const data = Object.assign({ key: currentKey, action: action }, extra || {});
+  const res = await cloudApp.callFunction({ name: 'negotiationGate', data: data });
+  const out = res && (res.result !== undefined ? res.result : res);
+  if (!out || out.ok !== true) throw new Error((out && out.error) || '密钥校验或数据请求失败');
+  return out;
 }
 function showGateMsg(text, kind) {
   const el = document.getElementById('gateMsg');
   el.textContent = text;
   el.className = 'msg show ' + (kind || 'err');
 }
-function gateMode(mode) {
+function gateMode() {
   document.getElementById('gateWrap').hidden = false;
   document.getElementById('appWrap').hidden = true;
-  document.getElementById('gateAuth').hidden = mode !== 'auth';
-  document.getElementById('gatePending').hidden = mode !== 'pending';
 }
 function appMode() {
   document.getElementById('gateWrap').hidden = true;
   document.getElementById('appWrap').hidden = false;
 }
-function userLabel(u) {
-  return (u && (u.username || u.name || u.email || u.phone)) || '已登录用户';
-}
-async function keepSessionAlive() {
-  try {
-    const { data } = await auth.getSession();
-    const s = data && data.session;
-    if (!s) return;
-    const exp = Number(s.expires_in);
-    if (Number.isFinite(exp) && exp < 600 && typeof auth.refreshSession === 'function') {
-      await auth.refreshSession().catch(() => {});
-    }
-  } catch (_) {}
-}
 async function bootstrap() {
+  const saved = localStorage.getItem(KEY_STORE_KEY) || '';
+  if (!saved) { gateMode(); return; }
+  currentKey = saved;
   try {
-    initCloud();
-    const { data, error } = await auth.getSession();
-    if (error) throw new Error(error.message);
-    const session = data && data.session;
-    if (!session) { gateMode('auth'); return; }
-    const loginAt = Number(localStorage.getItem(LOGIN_AT_KEY) || 0);
-    if (loginAt && Date.now() - loginAt > THIRTY_DAYS) {
-      await auth.signOut().catch(() => {});
-      localStorage.removeItem(LOGIN_AT_KEY);
-      gateMode('auth');
-      showGateMsg('已超过 30 天免登录期限，请重新登录。', 'wait');
-      return;
-    }
-    if (!loginAt) localStorage.setItem(LOGIN_AT_KEY, String(Date.now()));
-    currentUser = (data && data.user) || session.user;
-    await checkApproval();
-    keepSessionAlive();
+    const r = await callGate('verify');
+    currentLabel = r.label || '已授权成员';
+    document.getElementById('whoami').textContent = '密钥用户 ' + currentLabel + ' · 永久有效 · 挂牌价旁独立记录底价（内部信息，不对外）';
+    appMode();
+    await loadHouses();
   } catch (err) {
-    gateMode('auth');
-    showGateMsg(err && err.message ? err.message : '连接云端失败，请稍后重试', 'err');
-  }
-}
-async function checkApproval() {
-  try {
-    const reg = await db.collection('negotiation_approvals').doc('registry').get();
-    const raw = reg && reg.data;
-    const doc = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
-    const list = Array.isArray(doc.approvedUids) ? doc.approvedUids : [];
-    const uid = currentUser && (currentUser.id || currentUser.uid);
-    if (uid && list.indexOf(uid) !== -1) {
-      document.getElementById('whoami').textContent = '账号 ' + userLabel(currentUser) + ' · 已获批准 · 挂牌价旁独立记录底价（内部信息，不对外）';
-      appMode();
-      await loadHouses();
-    } else {
-      const r = await db.collection('negotiation_registrations').where({ uid: '{uid}' }).get();
-      const mine = (r.data || [])[0];
-      const statusText = mine && mine.status === 'rejected'
-        ? '您的实名申请未获批准，如需申诉请联系老板。'
-        : '您的账号已注册，但<b>尚未获得访问批准</b>。请老板在对话中确认批准后再刷新本页。';
-      document.getElementById('pendingText').innerHTML =
-        '当前账号：' + esc(userLabel(currentUser)) + '<br>' + statusText;
-      gateMode('pending');
-    }
-  } catch (err) {
-    gateMode('pending');
-    document.getElementById('pendingText').textContent = '状态核验失败：' + (err && err.message ? err.message : String(err));
+    currentKey = '';
+    localStorage.removeItem(KEY_STORE_KEY);
+    gateMode();
+    showGateMsg(err && err.message ? err.message : '密钥已失效，请联系老板', 'err');
   }
 }
 async function loadHouses() {
-  const res = await db.collection('negotiation_houses').limit(1000).get();
-  const arr = res.data || [];
-  houses = arr.filter(h => !h.deleted);
+  const r = await callGate('list');
+  houses = (r.houses || []).filter(h => !h.deleted);
   expireOldSold();
   render();
 }
@@ -421,9 +365,7 @@ function expireOldSold() {
   const now = Date.now();
   const old = houses.filter(h => h.soldAt && now - Number(h.soldAt) >= TWO_DAYS && !h.deleted);
   houses = houses.filter(h => !(h.soldAt && now - Number(h.soldAt) >= TWO_DAYS));
-  old.forEach(h => {
-    db.collection('negotiation_houses').doc(h._id).update({ deleted: true }).catch(() => {});
-  });
+  old.forEach(h => { callGate('deleteExpired', { id: h._id }).catch(() => {}); });
 }
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -477,7 +419,7 @@ function render() {
   const tbody = document.getElementById('tbody');
   const rows = displayRows();
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><strong>暂无房源</strong>点击右上角「上传房源链接」，把链接发给我，解析后自动补进云端表格</div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，把截图、编码和跟进人发给我，解析后自动补进云端表格</div></td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(h => {
@@ -498,16 +440,11 @@ function render() {
     </tr>`;
   }).join('');
 }
-function checkWrite(res) {
-  if (res && (res.code || (res.message && /denied|error/i.test(String(res.message))))) throw new Error(res.message || res.code);
-  if (res && typeof res.updated === 'number' && res.updated === 0) throw new Error('更新未生效，请检查权限');
-}
 document.getElementById('tbody').addEventListener('click', async e => {
   const soldBtn = e.target.closest('[data-sold]');
   if (soldBtn) {
     try {
-      const r = await db.collection('negotiation_houses').doc(soldBtn.dataset.sold).update({ soldAt: Date.now() });
-      checkWrite(r);
+      await callGate('setSold', { id: soldBtn.dataset.sold, value: true });
       await loadHouses();
     } catch (err) { alert('标记已售失败：' + (err.message || err)); }
     return;
@@ -515,8 +452,7 @@ document.getElementById('tbody').addEventListener('click', async e => {
   const undoBtn = e.target.closest('[data-undo]');
   if (undoBtn) {
     try {
-      const r = await db.collection('negotiation_houses').doc(undoBtn.dataset.undo).update({ soldAt: null });
-      checkWrite(r);
+      await callGate('setSold', { id: undoBtn.dataset.undo, value: false });
       await loadHouses();
     } catch (err) { alert('撤销失败：' + (err.message || err)); }
   }
@@ -527,10 +463,8 @@ document.getElementById('tbody').addEventListener('input', e => {
   const id = e.target.dataset.id, val = e.target.value;
   clearTimeout(followTimer);
   followTimer = setTimeout(async () => {
-    try {
-      const r = await db.collection('negotiation_houses').doc(id).update({ follower: val });
-      checkWrite(r);
-    } catch (err) { alert('跟进人保存失败：' + (err.message || err)); }
+    try { await callGate('setFollower', { id: id, value: val }); }
+    catch (err) { alert('跟进人保存失败：' + (err.message || err)); }
   }, 400);
 });
 document.querySelectorAll('.sort-btn, .m-sort-btn').forEach(b => b.addEventListener('click', () => applySort(b.dataset.sort)));
@@ -549,71 +483,32 @@ document.getElementById('btnWide').addEventListener('click', async () => {
     alert('iPhone 浏览器不支持网页全屏，已切换为表格视图；把手机横过来即可完整对比房源。');
   }
 });
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
-  t.classList.add('on');
-  document.getElementById('loginForm').hidden = t.dataset.tab !== 'login';
-  document.getElementById('regForm').hidden = t.dataset.tab !== 'register';
-  document.getElementById('gateMsg').className = 'msg';
-}));
-document.getElementById('loginForm').addEventListener('submit', async e => {
+document.getElementById('keyForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const phone = document.getElementById('loginUser').value.trim();
-  if (!/^1\d{10}$/.test(phone)) { showGateMsg('请填写正确的 11 位手机号', 'err'); return; }
-  showGateMsg('正在登录…', 'ok');
+  const key = document.getElementById('keyInput').value.trim();
+  if (!key) { showGateMsg('请输入老板提供的授权密钥', 'err'); return; }
+  showGateMsg('正在验证密钥…', 'wait');
   try {
-    initCloud();
-    if (auth && typeof auth.signOut === 'function') await auth.signOut().catch(() => {});
-    const { data, error } = await auth.signInWithPassword({
-      username: phone,
-      password: document.getElementById('loginPwd').value
-    });
-    if (error) throw new Error(error.message);
-    localStorage.setItem(LOGIN_AT_KEY, String(Date.now()));
-    currentUser = data && data.user;
-    await checkApproval();
-    keepSessionAlive();
-  } catch (err) { showGateMsg('登录失败：' + (err.message || err), 'err'); }
-});
-document.getElementById('regForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = document.getElementById('regName').value.trim();
-  const phone = document.getElementById('regPhone').value.trim();
-  const username = phone;
-  const pwdReg = document.getElementById('regPwd').value;
-  if (!/^1\d{10}$/.test(phone)) { showGateMsg('请填写正确的 11 位手机号', 'err'); return; }
-  if (pwdReg.length < 8) { showGateMsg('密码至少 8 位', 'err'); return; }
-  showGateMsg('正在提交申请…', 'ok');
-  try {
-    initCloud();
-    if (auth && typeof auth.signOut === 'function') await auth.signOut().catch(() => {});
-    const anon = await auth.signInAnonymously();
-    if (anon && anon.error) throw new Error(anon.error.message);
-    const sess = await auth.getSession();
-    const uid = (sess && sess.data && sess.data.user && sess.data.user.id) ||
-                (sess && sess.data && sess.data.session && sess.data.session.user && sess.data.session.user.id) ||
-                (anon && anon.data && anon.data.user && anon.data.user.id);
-    if (!uid) throw new Error('未能获取登录身份，请重试');
-    await db.collection('negotiation_pw_queue').add({ username: username, pwd: pwdReg, createdAt: Date.now() });
-    await db.collection('negotiation_registrations').add({
-      uid: uid, name: name, phone: phone, username: username, status: 'pending', createdAt: Date.now()
-    });
-    document.getElementById('pendingText').innerHTML =
-      '实名申请已提交：' + esc(name) + '（' + esc(phone) + '）<br>状态：<b>等待老板批准</b>。批准后可用手机号和密码登录，30 天内免登录。';
-    gateMode('pending');
-  } catch (err) { showGateMsg('提交失败：' + (err.message || err), 'err'); }
+    currentKey = key;
+    const r = await callGate('verify');
+    currentLabel = r.label || '已授权成员';
+    localStorage.setItem(KEY_STORE_KEY, key);
+    document.getElementById('keyInput').value = '';
+    document.getElementById('whoami').textContent = '密钥用户 ' + currentLabel + ' · 永久有效 · 挂牌价旁独立记录底价（内部信息，不对外）';
+    appMode();
+    await loadHouses();
+  } catch (err) {
+    currentKey = '';
+    showGateMsg('验证失败：' + (err.message || err), 'err');
+  }
 });
 async function doLogout() {
-  try { await auth.signOut(); } catch (_) {}
-  localStorage.removeItem(LOGIN_AT_KEY);
-  houses = []; currentUser = null;
-  gateMode('auth');
+  currentKey = ''; currentLabel = '';
+  localStorage.removeItem(KEY_STORE_KEY);
+  houses = [];
+  gateMode();
 }
-setInterval(() => {
-  if (!document.getElementById('appWrap').hidden) keepSessionAlive();
-}, 5 * 60 * 1000);
 document.getElementById('btnLogout').addEventListener('click', doLogout);
-document.getElementById('pendingOut').addEventListener('click', doLogout);
 function openMask(id) { document.getElementById(id).classList.add('show'); }
 function closeMask(id) { document.getElementById(id).classList.remove('show'); }
 let shotFile = null;
