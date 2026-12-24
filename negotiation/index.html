@@ -7,6 +7,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="房源议价表">
 <meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>三亚房源议价表 · 权限保护</title>
 <style>
   :root {
@@ -634,6 +638,9 @@ document.getElementById('btnExport').addEventListener('click', () => {
 });
 setInterval(() => { if (!document.getElementById('appWrap').hidden) render(); }, 60000);
 bootstrap();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
 </script>
 </body>
 </html>
