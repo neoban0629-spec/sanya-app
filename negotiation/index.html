@@ -155,6 +155,7 @@
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   .notice { margin-top: 10px; padding: 9px 11px; border-radius: 7px; background: var(--brand-soft); color: #1e40af; font-size: 12px; display: none; }
   .notice.show { display: block; }
+  .notice.err { background: #fee2e2; color: #991b1b; }
 
   :fullscreen { background: var(--bg); overflow: auto; }
   :fullscreen .app { max-width: none; padding: 12px 14px; }
@@ -275,7 +276,7 @@
 <div class="mask" id="uploadMask">
   <div class="modal">
     <h2>录入新房源</h2>
-    <p class="desc">四项全部必填：截图、房源编码、跟进人、底价。其余字段由妙妙从截图识别并写入云端表格。</p>
+    <p class="desc">四项全部必填：截图、房源编码、跟进人、底价。点「直接录入云端」后，系统自动识别截图中的小区名、户型、面积、楼层、挂牌价并写入表格，无需再转发。</p>
     <form id="upForm">
       <div class="up-field">
         <label>房源截图<span class="req">*</span></label>
@@ -304,7 +305,7 @@
       <div class="notice" id="uploadNotice"></div>
       <div class="modal-foot">
         <button class="btn" type="button" data-close="uploadMask">取消</button>
-        <button class="btn primary" type="submit" id="btnCopyLinks" disabled>生成并复制录入清单</button>
+        <button class="btn primary" type="submit" id="btnCreateHouse" disabled>直接录入云端</button>
       </div>
     </form>
   </div>
@@ -475,7 +476,7 @@ function render() {
   const tbody = document.getElementById('tbody');
   const rows = displayRows();
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="10"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，把截图、编码、底价和跟进人发给我，解析后自动补进云端表格</div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty"><strong>暂无房源</strong>点击右上角「录入新房源」，选截图并填编码、跟进人、底价，系统自动识别后直接写入云端表格</div></td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(h => {
@@ -586,11 +587,37 @@ async function doLogout() {
 document.getElementById('btnLogout').addEventListener('click', doLogout);
 function openMask(id) { document.getElementById(id).classList.add('show'); }
 function closeMask(id) { document.getElementById(id).classList.remove('show'); }
-let shotFile = null;
+let shotFile = null, creating = false;
 function syncUpForm() {
   const ok = !!shotFile && !!document.getElementById('codeInput').value.trim() &&
     !!document.getElementById('followerInput').value.trim() && !!document.getElementById('bottomInput').value.trim();
-  document.getElementById('btnCopyLinks').disabled = !ok;
+  const btn = document.getElementById('btnCreateHouse');
+  btn.disabled = creating || !ok;
+  btn.textContent = creating ? '正在识别并写入…' : '直接录入云端';
+}
+function readShotDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取截图失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('截图格式无法解析'));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const maxSide = 2000;
+        if (Math.max(w, h) > maxSide) {
+          const ratio = maxSide / Math.max(w, h);
+          w = Math.round(w * ratio); h = Math.round(h * ratio);
+        }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.9));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 document.getElementById('btnUpload').addEventListener('click', () => {
   document.getElementById('upForm').reset();
@@ -621,15 +648,26 @@ document.getElementById('upForm').addEventListener('submit', async e => {
   const follower = document.getElementById('followerInput').value.trim();
   const bottom = document.getElementById('bottomInput').value.trim();
   const notice = document.getElementById('uploadNotice');
-  if (!shotFile || !code || !follower || !bottom) { notice.textContent = '房源截图、房源编码、跟进人、底价四项均为必填。'; notice.classList.add('show'); return; }
-  const text = '请录入新房源（其余字段从截图识别）：\n房源编码：' + code + '\n底价：' + bottom + '万\n跟进人：' + follower + '\n截图我会随本条消息一起发出，请查收。';
-  try {
-    await navigator.clipboard.writeText(text);
-    notice.textContent = '已复制录入清单，现在把这张截图和清单一起发到对话里，妙妙解析后写入云端表格。';
-  } catch (_) {
-    notice.textContent = '浏览器未允许自动复制，请直接把截图、房源编码 ' + code + '、底价 ' + bottom + '万、跟进人 ' + follower + ' 一起发到对话里。';
+  if (!shotFile || !code || !follower || !bottom) {
+    notice.textContent = '房源截图、房源编码、跟进人、底价四项均为必填。';
+    notice.className = 'notice show err';
+    return;
   }
-  notice.classList.add('show');
+  creating = true; syncUpForm();
+  notice.textContent = '正在自动识别截图中的小区名、户型、面积、楼层、挂牌价并写入云端，请稍候（约 5-15 秒）…';
+  notice.className = 'notice show';
+  try {
+    const image = await readShotDataUrl(shotFile);
+    const r = await callGate('createHouse', { image: image, code: code, follower: follower, floorPrice: bottom });
+    closeMask('uploadMask');
+    await loadHouses();
+    if (r.warning) alert('录入成功，但部分字段需要补充：\n' + r.warning);
+  } catch (err) {
+    notice.textContent = '录入失败：' + (err.message || err);
+    notice.className = 'notice show err';
+  } finally {
+    creating = false; syncUpForm();
+  }
 });
 
 let editId = null;
