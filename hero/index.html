@@ -271,16 +271,38 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
   function num(v){var n=parseFloat(v);return isNaN(n)?0:n;}
   function pad(n){return n<10?'0'+n:''+n;}
 
+  var SDK_SOURCES=[
+    './cloudbase.full.js',
+    'https://static.cloudbase.net/cloudbase-js-sdk/3.11.4/cloudbase.full.js',
+    'https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js'
+  ];
+  function loadSdk(i){
+    if(window.cloudbase)return Promise.resolve();
+    if(i>=SDK_SOURCES.length)return Promise.reject(new Error('云端 SDK 加载失败'));
+    return new Promise(function(resolve,reject){
+      var sc=document.createElement('script');
+      var done=false;
+      var timer=setTimeout(function(){
+        if(done)return;done=true;sc.onload=sc.onerror=null;
+        if(sc.parentNode)sc.parentNode.removeChild(sc);
+        reject(new Error('SDK 加载超时'));
+      },12000);
+      sc.src=SDK_SOURCES[i];sc.async=true;
+      sc.onload=function(){
+        if(done)return;done=true;clearTimeout(timer);
+        if(window.cloudbase)resolve();else reject(new Error('SDK 未初始化'));
+      };
+      sc.onerror=function(){
+        if(done)return;done=true;clearTimeout(timer);
+        if(sc.parentNode)sc.parentNode.removeChild(sc);
+        reject(new Error('SDK 源不可用'));
+      };
+      document.head.appendChild(sc);
+    }).catch(function(){return loadSdk(i+1);});
+  }
   function cloudInit(){
     if(cloudReady&&cloudDb)return Promise.resolve(true);
-    return new Promise(function(resolve,reject){
-      if(window.cloudbase){resolve();return;}
-      var sc=document.createElement('script');
-      sc.src='https://static.cloudbase.net/cloudbase-js-sdk/3.11.4/cloudbase.full.js';
-      sc.onload=function(){resolve();};
-      sc.onerror=function(){reject(new Error('云端 SDK 加载失败'));};
-      document.head.appendChild(sc);
-    }).then(function(){
+    return loadSdk(0).then(function(){
       if(!cloudApp)cloudApp=window.cloudbase.init({env:CLOUD_ENV});
       var auth=cloudApp.auth({persistence:'local'});
       return Promise.resolve(auth.hasLoginState()).then(function(st){return st?st:auth.signInAnonymously();});
