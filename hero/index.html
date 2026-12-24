@@ -276,14 +276,14 @@ textarea{width:100%;min-height:90px;resize:vertical;font-size:12px;margin-bottom
     return new Promise(function(resolve,reject){
       if(window.cloudbase){resolve();return;}
       var sc=document.createElement('script');
-      sc.src='https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js';
+      sc.src='https://static.cloudbase.net/cloudbase-js-sdk/3.11.4/cloudbase.full.js';
       sc.onload=function(){resolve();};
       sc.onerror=function(){reject(new Error('云端 SDK 加载失败'));};
       document.head.appendChild(sc);
     }).then(function(){
       if(!cloudApp)cloudApp=window.cloudbase.init({env:CLOUD_ENV});
       var auth=cloudApp.auth({persistence:'local'});
-      return auth.hasLoginState().then(function(st){return st?st:auth.signInAnonymously();});
+      return Promise.resolve(auth.hasLoginState()).then(function(st){return st?st:auth.signInAnonymously();});
     }).then(function(){
       cloudDb=cloudApp.database();cloudReady=true;return true;
     });
